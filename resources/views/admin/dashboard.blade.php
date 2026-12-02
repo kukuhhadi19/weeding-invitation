@@ -31,6 +31,12 @@
         $totalCategoriesCount = \Illuminate\Support\Facades\Schema::hasTable('categories')
             ? \App\Models\Category::count()
             : 0;
+        $activeTemplatesCount = \Illuminate\Support\Facades\Schema::hasTable('templates')
+            ? \App\Models\Template::active()->count()
+            : 0;
+        $totalTemplatesCount = \Illuminate\Support\Facades\Schema::hasTable('templates')
+            ? \App\Models\Template::count()
+            : 0;
     @endphp
 
     <div
@@ -65,9 +71,16 @@
 
                 <div class="flex flex-wrap items-center gap-3">
                     <a
-                        href="{{ route('admin.categories.index') }}"
+                        href="{{ route('admin.templates.index') }}"
                         wire:navigate
                         class="px-8 py-3.5 rounded-full bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors shadow-lg shadow-primary/30 inline-flex items-center gap-2"
+                    >
+                        Kelola Template ({{ $activeTemplatesCount }})
+                    </a>
+                    <a
+                        href="{{ route('admin.categories.index') }}"
+                        wire:navigate
+                        class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/20 transition-colors"
                     >
                         Kelola Kategori ({{ $activeCategoriesCount }})
                     </a>
@@ -77,13 +90,6 @@
                     >
                         Pantau Transaksi
                     </a>
-                    <button
-                        type="button"
-                        @click="$dispatch('open-soon-modal', { title: 'CRUD Katalog Template', description: 'Unggah Blade template, thumbnail, dan konfigurasi themeConfig JSON terkunci akan tersedia pada GitHub Issue #6.', issue: 'Issue #6' })"
-                        class="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/20 transition-colors cursor-pointer"
-                    >
-                        Kelola Template
-                    </button>
                 </div>
             </div>
 
@@ -118,11 +124,11 @@
             </div>
 
             <div class="bg-white rounded-2xl border border-border p-6">
-                <p class="text-xs font-semibold uppercase tracking-wider text-secondary">Kategori Template</p>
-                <p class="mt-2 text-3xl font-bold text-foreground">{{ number_format($activeCategoriesCount, 0, ',', '.') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-secondary">Katalog &amp; Kategori</p>
+                <p class="mt-2 text-3xl font-bold text-foreground">{{ number_format($activeTemplatesCount, 0, ',', '.') }}</p>
                 <p class="mt-1.5 text-xs text-secondary">
-                    Dari total {{ $totalCategoriesCount }} kategori &bull;
-                    <a href="{{ route('admin.categories.index') }}" wire:navigate class="text-primary font-semibold hover:underline">Kelola &rarr;</a>
+                    {{ $totalTemplatesCount }} template &bull; {{ $activeCategoriesCount }} kategori aktif &bull;
+                    <a href="{{ route('admin.templates.index') }}" wire:navigate class="text-primary font-semibold hover:underline">Kelola &rarr;</a>
                 </p>
             </div>
         </section>

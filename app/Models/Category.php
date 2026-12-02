@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,6 +49,11 @@ class Category extends Model
         return $query->orderBy('sort_order')->orderBy('name');
     }
 
+    public function templates(): HasMany
+    {
+        return $this->hasMany(Template::class);
+    }
+
     /**
      * Return available preset icon keys and Indonesian labels.
      *
@@ -60,7 +65,7 @@ class Category extends Model
     }
 
     /**
-     * Count templates belonging to this category safely before Issue #6 table migration exists.
+     * Count templates belonging to this category safely.
      */
     public function templatesCount(): int
     {
@@ -68,9 +73,7 @@ class Category extends Model
             return 0;
         }
 
-        return (int) DB::table('templates')
-            ->where('category_id', $this->id)
-            ->count();
+        return (int) $this->templates()->count();
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminTemplatePreviewController;
 use App\Http\Controllers\Auth\MagicLoginController;
 use App\Http\Controllers\SubscriptionCheckoutController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,8 @@ Volt::route('transactions', 'pages.transactions')
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::view('dashboard', 'admin.dashboard')->name('dashboard');
     Volt::route('categories', 'pages.admin.categories')->name('categories.index');
+    Volt::route('templates', 'pages.admin.templates')->name('templates.index');
+    Route::get('templates/{template}/preview', AdminTemplatePreviewController::class)->name('templates.preview');
 });
 
 Route::view('profile', 'profile')

@@ -1,12 +1,11 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Template;
 use App\Models\User;
+use App\Services\ThemeConfigService;
 use Database\Seeders\CategorySeeder;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Volt\Volt;
 
@@ -184,20 +183,12 @@ test('admin can delete unused category and is blocked when templates reference c
 
     expect(Category::find($unused->id))->toBeNull();
 
-    if (! Schema::hasTable('templates')) {
-        Schema::create('templates', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('category_id');
-            $table->string('name');
-            $table->timestamps();
-        });
-    }
-
-    DB::table('templates')->insert([
+    Template::create([
         'category_id' => $inUse->id,
         'name' => 'Sample Template',
-        'created_at' => now(),
-        'updated_at' => now(),
+        'slug' => 'sample-template',
+        'blade_path' => 'invitation-templates.classic-floral',
+        'theme_config' => app(ThemeConfigService::class)->defaultConfig(),
     ]);
 
     Volt::actingAs($admin)
@@ -207,6 +198,4 @@ test('admin can delete unused category and is blocked when templates reference c
         ->assertSee('tidak dapat dihapus karena masih memiliki template terdaftar');
 
     expect(Category::find($inUse->id))->not->toBeNull();
-
-    Schema::dropIfExists('templates');
 });

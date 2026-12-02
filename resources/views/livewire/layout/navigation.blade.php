@@ -74,6 +74,7 @@ new class extends Component
             $isTransactions = request()->routeIs('transactions.*');
             $isAdminOverview = request()->routeIs('admin.dashboard');
             $isAdminCategories = request()->routeIs('admin.categories.*');
+            $isAdminTemplates = request()->routeIs('admin.templates.*');
         @endphp
 
         <nav class="flex flex-col p-5 gap-6 overflow-y-auto flex-1">
@@ -104,22 +105,17 @@ new class extends Component
                             </div>
                         </a>
 
-                        <button
-                            type="button"
-                            @click="sidebarOpen = false; $dispatch('open-soon-modal', { title: 'CRUD Katalog Template', description: 'Pengelolaan template Blade, preview thumbnail, dan tema terkunci (themeConfig) akan dibangun pada Issue #6.', issue: 'Issue #6' })"
-                            class="w-full flex items-center justify-between rounded-xl p-3 gap-3 text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer text-left"
-                        >
-                            <span class="flex items-center gap-3 min-w-0">
+                        <a href="{{ route('admin.templates.index') }}" wire:navigate @click="sidebarOpen = false" class="group cursor-pointer">
+                            <div class="flex items-center rounded-xl p-3 gap-3 transition-all {{ $isAdminTemplates ? 'bg-primary/10 text-primary' : 'text-secondary hover:bg-muted hover:text-foreground' }}">
                                 <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <rect width="7" height="7" x="3" y="3" rx="1" />
                                     <rect width="7" height="7" x="14" y="3" rx="1" />
                                     <rect width="7" height="7" x="14" y="14" rx="1" />
                                     <rect width="7" height="7" x="3" y="14" rx="1" />
                                 </svg>
-                                <span class="text-sm font-medium truncate">Template</span>
-                            </span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-muted text-secondary shrink-0">Segera</span>
-                        </button>
+                                <span class="text-sm {{ $isAdminTemplates ? 'font-semibold' : 'font-medium' }}">Template</span>
+                            </div>
+                        </a>
 
                         <button
                             type="button"

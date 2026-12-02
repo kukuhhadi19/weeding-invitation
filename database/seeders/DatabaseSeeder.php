@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             SubscriptionTierSeeder::class,
             AdminUserSeeder::class,
             CategorySeeder::class,
+            TemplateSeeder::class,
         ]);
     }
 }
