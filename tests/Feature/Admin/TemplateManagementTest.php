@@ -291,3 +291,44 @@ test('admin can edit, toggle status, and delete unused template with invitation 
 
     Schema::dropIfExists('invitations');
 });
+
+test('admin studio live preview renders pattern divider updates and applies color recommendations', function () {
+    $this->seed(CategorySeeder::class);
+    $admin = createTemplateAdmin();
+
+    $floralCategory = Category::where('slug', 'floral')->firstOrFail();
+    $adatCategory = Category::where('slug', 'adat-tradisional')->firstOrFail();
+
+    Volt::actingAs($admin)
+        ->test('pages.admin.templates')
+        ->call('openCreateModal')
+        ->set('name', 'Taman Hijau')
+        ->set('themeConfig.primaryColor', '#3F624D')
+        ->set('themeConfig.backgroundPattern', 'botanical-01')
+        ->set('themeConfig.sectionDivider', 'arch')
+        ->assertSee('Daun Botanical')
+        ->assertSee('Bingkai Lengkung')
+        ->assertSee('data-preview-divider="arch"', false)
+        ->assertSee('Rustic Botanical Natural')
+        ->call('applyColorHarmony')
+        ->assertSet('themeConfig.primaryColor', '#3F624D')
+        ->assertSet('themeConfig.buttonTextColor', '#FFFFFF')
+        ->call('applyRecommendedTemplate')
+        ->assertSet('blade_path', 'invitation-templates.rustic-garden')
+        ->assertSet('themeConfig.backgroundPattern', 'botanical-01')
+        ->assertSet('themeConfig.buttonStyle', 'pill')
+        ->assertSet('category_id', (string) $floralCategory->id)
+        ->call('applyPalettePreset', 'royal-navy-gold')
+        ->assertSet('blade_path', 'invitation-templates.adat-nusantara')
+        ->assertSet('themeConfig.primaryColor', '#1E3A8A')
+        ->assertSet('themeConfig.accentColor', '#D4AF37')
+        ->assertSet('category_id', (string) $adatCategory->id)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $saved = Template::where('slug', 'taman-hijau')->first();
+    expect($saved)->not->toBeNull()
+        ->and($saved->blade_path)->toBe('invitation-templates.adat-nusantara')
+        ->and($saved->theme_config['primaryColor'])->toBe('#1E3A8A')
+        ->and($saved->theme_config['accentColor'])->toBe('#D4AF37');
+});
