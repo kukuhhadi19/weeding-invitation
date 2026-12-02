@@ -93,12 +93,14 @@ new #[Layout('layouts.app')] class extends Component
     public function updatedName(string $value): void
     {
         if (! $this->editingId) {
+            $generated = Str::slug($value);
+
             if (! $this->slugManuallyEdited) {
-                $this->slug = Str::slug($value);
+                $this->slug = $generated;
             }
 
             if (! $this->templateKeyManuallyEdited) {
-                $this->template_key = Str::slug($value, '_');
+                $this->template_key = $generated;
             }
         }
     }
@@ -119,7 +121,7 @@ new #[Layout('layouts.app')] class extends Component
     {
         if (trim($value) === '' && ! $this->editingId) {
             $this->templateKeyManuallyEdited = false;
-            $this->template_key = Str::slug($this->name, '_');
+            $this->template_key = Str::slug($this->name);
 
             return;
         }
@@ -129,10 +131,11 @@ new #[Layout('layouts.app')] class extends Component
 
     public function resetIdentifiersFromName(): void
     {
+        $generated = Str::slug($this->name);
         $this->slugManuallyEdited = false;
         $this->templateKeyManuallyEdited = false;
-        $this->slug = Str::slug($this->name);
-        $this->template_key = Str::slug($this->name, '_');
+        $this->slug = $generated;
+        $this->template_key = $generated;
     }
 
     public function switchThemeMode(string $mode, ThemeConfigService $themeService): void
@@ -173,7 +176,7 @@ new #[Layout('layouts.app')] class extends Component
         $this->editingId = $template->id;
         $this->name = $template->name;
         $this->slug = $template->slug;
-        $this->template_key = (string) ($template->template_key ?? Str::slug($template->slug, '_'));
+        $this->template_key = (string) ($template->template_key ?? $template->slug);
         $this->category_id = (string) $template->category_id;
         $this->blade_path = $template->blade_path;
         $this->is_premium = (bool) $template->is_premium;
@@ -202,7 +205,9 @@ new #[Layout('layouts.app')] class extends Component
     {
         $this->feedbackError = null;
         $this->slug = Str::slug($this->slug !== '' ? $this->slug : $this->name);
-        $this->template_key = Str::slug($this->template_key !== '' ? $this->template_key : $this->name, '_');
+        $this->template_key = trim($this->template_key) !== ''
+            ? Str::lower(preg_replace('/\s+/', '-', trim($this->template_key)))
+            : Str::slug($this->name);
         $layoutKeys = array_keys($themeService->availableLayouts());
 
         $validated = $this->validate([
@@ -218,7 +223,7 @@ new #[Layout('layouts.app')] class extends Component
                 'required',
                 'string',
                 'max:140',
-                'regex:/^[a-z0-9]+(?:_[a-z0-9]+)*$/',
+                'regex:/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/',
                 Rule::unique('templates', 'template_key')->ignore($this->editingId),
             ],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
@@ -232,7 +237,7 @@ new #[Layout('layouts.app')] class extends Component
             'slug.regex' => 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
             'slug.unique' => 'Slug template sudah digunakan.',
             'template_key.required' => 'Template key wajib diisi.',
-            'template_key.regex' => 'Template key hanya boleh berisi huruf kecil, angka, dan garis bawah (_).',
+            'template_key.regex' => 'Template key hanya boleh berisi huruf kecil, angka, tanda hubung (-), atau garis bawah (_).',
             'template_key.unique' => 'Template key sudah digunakan.',
             'category_id.required' => 'Kategori template wajib dipilih.',
             'category_id.exists' => 'Kategori yang dipilih tidak ditemukan.',
@@ -653,18 +658,18 @@ new #[Layout('layouts.app')] class extends Component
         </section>
     </div>
 
-    <!-- Create / Edit Template + Locked themeConfig Modal -->
+    <!-- Create / Edit Template + Locked themeConfig Modal (Matched with Reference Editor UI) -->
     @if ($showFormModal)
         <div class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
-            <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl">
-                <div class="p-6 border-b border-border flex items-center justify-between sticky top-0 bg-white z-20">
+            <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+                <div class="px-6 py-5 border-b border-border flex items-start justify-between sticky top-0 bg-white z-20">
                     <div>
-                        <h3 class="font-bold text-xl text-foreground">
-                            {{ $editingId ? 'Edit Template & ThemeConfig' : 'Tambah Template Baru' }}
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-secondary">Editor Template</p>
+                        <h3 class="font-bold text-2xl text-foreground mt-0.5">
+                            {{ $editingId ? 'Edit Template' : 'Buat Template Baru' }}
                         </h3>
-                        <p class="text-xs text-secondary mt-0.5">Atur identitas katalog, Blade layout, thumbnail, dan tema visual terkunci.</p>
                     </div>
-                    <button type="button" wire:click="closeFormModal" class="size-8 rounded-full hover:bg-muted flex items-center justify-center text-secondary cursor-pointer">
+                    <button type="button" wire:click="closeFormModal" class="size-9 rounded-full hover:bg-muted flex items-center justify-center text-secondary cursor-pointer">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M18 6 6 18" />
                             <path d="m6 6 12 12" />
@@ -674,87 +679,129 @@ new #[Layout('layouts.app')] class extends Component
 
                 <form
                     wire:submit="save"
+                    wire:key="template-form-{{ $editingId ?? 'create' }}"
                     x-data="{
-                        toSlug(value) {
-                            return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                                .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-                        },
-                        toTemplateKey(value) {
-                            return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                                .toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                        isEditing: {{ $editingId ? 'true' : 'false' }},
+                        slugEdited: {{ $slugManuallyEdited ? 'true' : 'false' }},
+                        keyEdited: {{ $templateKeyManuallyEdited ? 'true' : 'false' }},
+                        slugify(value) {
+                            return (value || '').toString()
+                                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                                .toLowerCase().trim()
+                                .replace(/[^a-z0-9]+/g, '-')
+                                .replace(/^-+|-+$/g, '');
                         },
                         syncFromName(value) {
-                            if ($wire.editingId) return;
-                            if (!$wire.slugManuallyEdited) {
-                                $wire.slug = this.toSlug(value);
+                            if (this.isEditing) return;
+                            const generated = this.slugify(value);
+                            if (!this.slugEdited) {
+                                $wire.set('slug', generated, false);
+                                if (this.$refs.slugInput) this.$refs.slugInput.value = generated;
                             }
-                            if (!$wire.templateKeyManuallyEdited) {
-                                $wire.template_key = this.toTemplateKey(value);
+                            if (!this.keyEdited) {
+                                $wire.set('template_key', generated, false);
+                                if (this.$refs.keyInput) this.$refs.keyInput.value = generated;
                             }
+                        },
+                        onSlugInput(value) {
+                            if (value.trim() === '' && !this.isEditing) {
+                                this.slugEdited = false;
+                                const generated = this.slugify(this.$refs.nameInput?.value || '');
+                                $wire.set('slug', generated, false);
+                                $wire.set('slugManuallyEdited', false, false);
+                                if (this.$refs.slugInput) this.$refs.slugInput.value = generated;
+                            } else {
+                                this.slugEdited = true;
+                                $wire.set('slugManuallyEdited', true, false);
+                            }
+                        },
+                        onKeyInput(value) {
+                            if (value.trim() === '' && !this.isEditing) {
+                                this.keyEdited = false;
+                                const generated = this.slugify(this.$refs.nameInput?.value || '');
+                                $wire.set('template_key', generated, false);
+                                $wire.set('templateKeyManuallyEdited', false, false);
+                                if (this.$refs.keyInput) this.$refs.keyInput.value = generated;
+                            } else {
+                                this.keyEdited = true;
+                                $wire.set('templateKeyManuallyEdited', true, false);
+                            }
+                        },
+                        resetFromName() {
+                            const generated = this.slugify(this.$refs.nameInput?.value || '');
+                            this.slugEdited = false;
+                            this.keyEdited = false;
+                            $wire.set('slug', generated, false);
+                            $wire.set('template_key', generated, false);
+                            $wire.set('slugManuallyEdited', false, false);
+                            $wire.set('templateKeyManuallyEdited', false, false);
+                            if (this.$refs.slugInput) this.$refs.slugInput.value = generated;
+                            if (this.$refs.keyInput) this.$refs.keyInput.value = generated;
                         }
                     }"
-                    class="p-6 flex flex-col gap-6"
+                    class="p-6 flex flex-col gap-5"
                 >
-                    <!-- Section 1: Basic Info -->
+                    <!-- Row 1 & 2: Name, Slug, Template Key, Category -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="flex flex-col gap-1.5 md:col-span-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="tpl-name" class="text-sm font-medium text-secondary">Nama Template</label>
-                                @if (! $editingId && ($slugManuallyEdited || $templateKeyManuallyEdited))
-                                    <button
-                                        type="button"
-                                        wire:click="resetIdentifiersFromName"
-                                        class="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                                    >
-                                        Sinkronkan ulang Slug &amp; Key
-                                    </button>
-                                @endif
-                            </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="tpl-name" class="text-xs font-medium text-secondary">Nama Template</label>
                             <input
-                                wire:model.live="name"
+                                wire:model="name"
+                                x-ref="nameInput"
                                 @input="syncFromName($event.target.value)"
                                 id="tpl-name"
                                 type="text"
-                                placeholder="Contoh: Royal Javanese Gold"
-                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                placeholder="Classic Floral"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
                             <x-input-error :messages="$errors->get('name')" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
-                            <label for="tpl-slug" class="text-sm font-medium text-secondary">Slug Template</label>
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="tpl-slug" class="text-xs font-medium text-secondary">Slug</label>
+                                <button
+                                    type="button"
+                                    x-show="!isEditing && (slugEdited || keyEdited)"
+                                    @click="resetFromName()"
+                                    class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                    style="display: none;"
+                                >
+                                    Sinkronkan dari nama
+                                </button>
+                            </div>
                             <input
-                                wire:model.live="slug"
-                                @input="if ($event.target.value.trim() === '' && !$wire.editingId) { $wire.slugManuallyEdited = false; $wire.slug = toSlug($wire.name); } else { $wire.slugManuallyEdited = true; }"
+                                wire:model="slug"
+                                x-ref="slugInput"
+                                @input="onSlugInput($event.target.value)"
                                 id="tpl-slug"
                                 type="text"
-                                placeholder="royal-javanese-gold"
-                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                placeholder="classic-floral"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
-                            <p class="text-[11px] text-secondary">Otomatis dari Nama Template (kebab-case), dapat diubah manual.</p>
                             <x-input-error :messages="$errors->get('slug')" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
-                            <label for="tpl-key" class="text-sm font-medium text-secondary">Template Key</label>
+                            <label for="tpl-key" class="text-xs font-medium text-secondary">Template Key</label>
                             <input
-                                wire:model.live="template_key"
-                                @input="if ($event.target.value.trim() === '' && !$wire.editingId) { $wire.templateKeyManuallyEdited = false; $wire.template_key = toTemplateKey($wire.name); } else { $wire.templateKeyManuallyEdited = true; }"
+                                wire:model="template_key"
+                                x-ref="keyInput"
+                                @input="onKeyInput($event.target.value)"
                                 id="tpl-key"
                                 type="text"
-                                placeholder="royal_javanese_gold"
-                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                placeholder="classic-floral"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
-                            <p class="text-[11px] text-secondary">Otomatis dari Nama Template (snake_case), dapat diubah manual.</p>
                             <x-input-error :messages="$errors->get('template_key')" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
-                            <label for="tpl-category" class="text-sm font-medium text-secondary">Kategori</label>
+                            <label for="tpl-category" class="text-xs font-medium text-secondary">Kategori</label>
                             <select
                                 wire:model="category_id"
                                 id="tpl-category"
-                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             >
                                 <option value="">Pilih kategori...</option>
                                 @foreach ($categories as $category)
@@ -766,216 +813,267 @@ new #[Layout('layouts.app')] class extends Component
                             <x-input-error :messages="$errors->get('category_id')" />
                         </div>
 
+                        <!-- Row 3: Status & Preview Image -->
                         <div class="flex flex-col gap-1.5">
-                            <label for="tpl-blade-path" class="text-sm font-medium text-secondary">Blade Layout Path</label>
+                            <label for="tpl-status" class="text-xs font-medium text-secondary">Status</label>
                             <select
-                                wire:model="blade_path"
+                                wire:model="is_active"
+                                id="tpl-status"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            >
+                                <option value="0">Draft (Nonaktif)</option>
+                                <option value="1">Aktif</option>
+                            </select>
+                            <x-input-error :messages="$errors->get('is_active')" />
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <label for="tpl-thumbnail" class="text-xs font-medium text-secondary">Preview Image</label>
+                            <div class="rounded-xl border border-border bg-white px-3 py-2 flex items-center gap-3">
+                                <label
+                                    for="tpl-thumbnail"
+                                    class="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer shrink-0 transition-colors"
+                                >
+                                    Browse...
+                                </label>
+                                <span class="text-xs text-secondary truncate flex-1">
+                                    @if ($thumbnailUpload)
+                                        {{ $thumbnailUpload->getClientOriginalName() }}
+                                    @elseif ($existingThumbnail)
+                                        Thumbnail tersimpan
+                                    @else
+                                        Belum ada file dipilih.
+                                    @endif
+                                </span>
+                                @if ($existingThumbnail || $thumbnailUpload)
+                                    <button type="button" wire:click="removeThumbnail" class="text-xs font-bold text-error hover:underline cursor-pointer shrink-0">
+                                        Hapus
+                                    </button>
+                                @endif
+                                <input
+                                    wire:model="thumbnailUpload"
+                                    id="tpl-thumbnail"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    class="sr-only"
+                                />
+                            </div>
+                            <p class="text-[11px] text-secondary">Unggah gambar preview (PNG/JPG/WebP, maks 5MB).</p>
+                            <x-input-error :messages="$errors->get('thumbnailUpload')" />
+                        </div>
+
+                        <!-- Row 4: Blade Layout & Premium Tier -->
+                        <div class="flex flex-col gap-1.5">
+                            <label for="tpl-blade-path" class="text-xs font-medium text-secondary">Layout Varian (Blade Path)</label>
+                            <select
+                                wire:model.live="blade_path"
                                 id="tpl-blade-path"
-                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             >
                                 @foreach ($layouts as $path => $meta)
-                                    <option value="{{ $path }}">{{ $meta['label'] }} ({{ $path }})</option>
+                                    <option value="{{ $path }}">{{ $meta['label'] }}</option>
                                 @endforeach
                             </select>
                             <x-input-error :messages="$errors->get('blade_path')" />
                         </div>
-                    </div>
 
-                    <!-- Toggles + Thumbnail -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                        <div class="flex flex-col gap-3">
-                            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card-grey/30 cursor-pointer">
-                                <div>
-                                    <p class="text-sm font-semibold text-foreground">Template Premium</p>
-                                    <p class="text-xs text-secondary">Hanya dapat digunakan oleh pelanggan paket berbayar.</p>
-                                </div>
-                                <input wire:model="is_premium" type="checkbox" class="custom-checkbox">
-                            </label>
-
-                            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card-grey/30 cursor-pointer">
-                                <div>
-                                    <p class="text-sm font-semibold text-foreground">Aktifkan di Katalog</p>
-                                    <p class="text-xs text-secondary">Tampilkan desain ini kepada pengguna pada katalog.</p>
-                                </div>
-                                <input wire:model="is_active" type="checkbox" class="custom-checkbox">
-                            </label>
-                        </div>
-
-                        <div class="flex flex-col gap-2">
-                            <label for="tpl-thumbnail" class="text-sm font-medium text-secondary">Thumbnail Template (Opsional, Maks 5MB)</label>
-                            @if ($existingThumbnail)
-                                <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/50 border border-border text-xs">
-                                    <div class="flex items-center gap-2.5">
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($existingThumbnail) }}" alt="Thumbnail" class="size-10 rounded-lg object-cover border border-border">
-                                        <span class="font-medium text-foreground">Thumbnail aktif tersimpan</span>
-                                    </div>
-                                    <button type="button" wire:click="removeThumbnail" class="text-error font-bold hover:underline cursor-pointer">Hapus</button>
-                                </div>
-                            @endif
-                            <input
-                                wire:model="thumbnailUpload"
-                                id="tpl-thumbnail"
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                class="w-full text-xs text-secondary file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"
-                            />
-                            <x-input-error :messages="$errors->get('thumbnailUpload')" />
+                        <div class="flex flex-col gap-1.5">
+                            <label for="tpl-premium" class="text-xs font-medium text-secondary">Akses Paket</label>
+                            <select
+                                wire:model="is_premium"
+                                id="tpl-premium"
+                                class="w-full bg-white border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            >
+                                <option value="0">Gratis (Semua Paket)</option>
+                                <option value="1">Premium (Paket Berbayar)</option>
+                            </select>
+                            <x-input-error :messages="$errors->get('is_premium')" />
                         </div>
                     </div>
 
-                    <!-- Section 2: Locked themeConfig Editor -->
-                    <div class="rounded-2xl border border-border bg-card-grey/25 p-5 flex flex-col gap-5">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
-                            <div>
-                                <h4 class="font-bold text-base text-foreground">Konfigurasi Tema Terkunci (themeConfig)</h4>
-                                <p class="text-xs text-secondary mt-0.5">Nilai warna &amp; font dikunci penuh di server untuk pengguna akhir.</p>
+                    <!-- Section 2: 2-Column Locked Theme Settings & Live Theme Preview -->
+                    <div class="rounded-2xl border border-border bg-card-grey/25 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <!-- Left Column: Locked theme settings -->
+                        <div class="lg:col-span-6 flex flex-col gap-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-bold text-sm text-foreground">Pengaturan Tema Terkunci</h4>
+                                    <p class="text-[11px] text-secondary mt-0.5 leading-relaxed">Atur palet, font, dan gaya tombol. Tersimpan sebagai JSON <code class="font-mono">theme_config</code>.</p>
+                                </div>
+                                <div class="inline-flex rounded-full bg-white p-0.5 border border-border shrink-0">
+                                    <button
+                                        type="button"
+                                        wire:click="switchThemeMode('visual')"
+                                        class="px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer {{ $themeEditorMode === 'visual' ? 'bg-foreground text-white' : 'text-secondary hover:text-foreground' }}"
+                                    >
+                                        Visual
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:click="switchThemeMode('json')"
+                                        class="px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer {{ $themeEditorMode === 'json' ? 'bg-foreground text-white' : 'text-secondary hover:text-foreground' }}"
+                                    >
+                                        JSON
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="inline-flex rounded-full bg-white p-1 border border-border self-start">
-                                <button
-                                    type="button"
-                                    wire:click="switchThemeMode('visual')"
-                                    class="px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer {{ $themeEditorMode === 'visual' ? 'bg-foreground text-white' : 'text-secondary hover:text-foreground' }}"
-                                >
-                                    Editor Visual
-                                </button>
-                                <button
-                                    type="button"
-                                    wire:click="switchThemeMode('json')"
-                                    class="px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer {{ $themeEditorMode === 'json' ? 'bg-foreground text-white' : 'text-secondary hover:text-foreground' }}"
-                                >
-                                    JSON Mentah
-                                </button>
-                            </div>
-                        </div>
-
-                        @if ($themeEditorMode === 'visual')
-                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                                <div class="lg:col-span-8 flex flex-col gap-4">
-                                    <!-- Color Inputs -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        @foreach ([
-                                            'primaryColor' => 'Primary Color',
-                                            'secondaryColor' => 'Secondary Color',
-                                            'accentColor' => 'Accent Color',
-                                            'buttonColor' => 'Button Color',
-                                            'buttonTextColor' => 'Button Text Color',
-                                        ] as $field => $label)
-                                            <div class="flex flex-col gap-1">
-                                                <label class="text-xs font-medium text-secondary">{{ $label }}</label>
-                                                <div class="flex items-center gap-2 bg-white border border-border rounded-xl px-2.5 py-2">
-                                                    <input
-                                                        type="color"
-                                                        wire:model.live="themeConfig.{{ $field }}"
-                                                        class="size-7 rounded-lg border-0 p-0 cursor-pointer shrink-0 bg-transparent"
-                                                    />
-                                                    <input
-                                                        type="text"
-                                                        wire:model.live="themeConfig.{{ $field }}"
-                                                        placeholder="#8B5E3C"
-                                                        class="w-full text-xs font-mono text-foreground outline-none uppercase"
-                                                    />
-                                                </div>
-                                                <x-input-error :messages="$errors->get('themeConfig.' . $field)" />
-                                            </div>
-                                        @endforeach
-                                    </div>
-
-                                    <!-- Font & Style Selectors -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @if ($themeEditorMode === 'visual')
+                                <div class="flex flex-col gap-3">
+                                    @foreach ([
+                                        'primaryColor' => 'Primary',
+                                        'secondaryColor' => 'Secondary',
+                                        'accentColor' => 'Accent',
+                                        'buttonColor' => 'Button',
+                                        'buttonTextColor' => 'Button Text',
+                                    ] as $field => $label)
                                         <div class="flex flex-col gap-1">
-                                            <label class="text-xs font-medium text-secondary">Font Heading</label>
-                                            <select wire:model.live="themeConfig.fontHeading" class="w-full bg-white border border-border rounded-xl px-3 py-2.5 text-sm text-foreground">
+                                            <label class="text-[11px] font-medium text-secondary">{{ $label }}</label>
+                                            <div class="flex items-center gap-3 bg-white border border-border rounded-xl px-3 py-2">
+                                                <input
+                                                    type="color"
+                                                    wire:model.live="themeConfig.{{ $field }}"
+                                                    class="size-7 rounded-lg border border-border p-0 cursor-pointer shrink-0 bg-transparent"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    wire:model.live="themeConfig.{{ $field }}"
+                                                    placeholder="#165DFF"
+                                                    class="w-full text-xs font-mono text-foreground outline-none uppercase"
+                                                />
+                                            </div>
+                                            <x-input-error :messages="$errors->get('themeConfig.' . $field)" />
+                                        </div>
+                                    @endforeach
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                        <div class="flex flex-col gap-1">
+                                            <label class="text-[11px] font-medium text-secondary">Font Heading</label>
+                                            <select wire:model.live="themeConfig.fontHeading" class="w-full bg-white border border-border rounded-xl px-3 py-2 text-xs text-foreground">
                                                 @foreach ($fontHeadings as $font)
                                                     <option value="{{ $font }}">{{ $font }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-input-error :messages="$errors->get('themeConfig.fontHeading')" />
                                         </div>
-
                                         <div class="flex flex-col gap-1">
-                                            <label class="text-xs font-medium text-secondary">Font Body</label>
-                                            <select wire:model.live="themeConfig.fontBody" class="w-full bg-white border border-border rounded-xl px-3 py-2.5 text-sm text-foreground">
+                                            <label class="text-[11px] font-medium text-secondary">Font Body</label>
+                                            <select wire:model.live="themeConfig.fontBody" class="w-full bg-white border border-border rounded-xl px-3 py-2 text-xs text-foreground">
                                                 @foreach ($fontBodies as $font)
                                                     <option value="{{ $font }}">{{ $font }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-input-error :messages="$errors->get('themeConfig.fontBody')" />
                                         </div>
-
                                         <div class="flex flex-col gap-1">
-                                            <label class="text-xs font-medium text-secondary">Button Style</label>
-                                            <select wire:model.live="themeConfig.buttonStyle" class="w-full bg-white border border-border rounded-xl px-3 py-2.5 text-sm text-foreground">
+                                            <label class="text-[11px] font-medium text-secondary">Button Style</label>
+                                            <select wire:model.live="themeConfig.buttonStyle" class="w-full bg-white border border-border rounded-xl px-3 py-2 text-xs text-foreground">
                                                 @foreach ($buttonStyles as $key => $label)
                                                     <option value="{{ $key }}">{{ $label }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-input-error :messages="$errors->get('themeConfig.buttonStyle')" />
                                         </div>
-
                                         <div class="flex flex-col gap-1">
-                                            <label class="text-xs font-medium text-secondary">Background Pattern</label>
-                                            <select wire:model.live="themeConfig.backgroundPattern" class="w-full bg-white border border-border rounded-xl px-3 py-2.5 text-sm text-foreground">
+                                            <label class="text-[11px] font-medium text-secondary">Background Pattern</label>
+                                            <select wire:model.live="themeConfig.backgroundPattern" class="w-full bg-white border border-border rounded-xl px-3 py-2 text-xs text-foreground">
                                                 @foreach ($backgroundPatterns as $key => $label)
                                                     <option value="{{ $key }}">{{ $label }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-input-error :messages="$errors->get('themeConfig.backgroundPattern')" />
                                         </div>
-
                                         <div class="flex flex-col gap-1 sm:col-span-2">
-                                            <label class="text-xs font-medium text-secondary">Section Divider</label>
-                                            <select wire:model.live="themeConfig.sectionDivider" class="w-full bg-white border border-border rounded-xl px-3 py-2.5 text-sm text-foreground">
+                                            <label class="text-[11px] font-medium text-secondary">Section Divider</label>
+                                            <select wire:model.live="themeConfig.sectionDivider" class="w-full bg-white border border-border rounded-xl px-3 py-2 text-xs text-foreground">
                                                 @foreach ($sectionDividers as $key => $label)
                                                     <option value="{{ $key }}">{{ $label }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-input-error :messages="$errors->get('themeConfig.sectionDivider')" />
                                         </div>
                                     </div>
                                 </div>
+                            @else
+                                <div class="flex flex-col gap-2">
+                                    <label for="tpl-theme-json" class="text-xs font-medium text-secondary">Struktur JSON theme_config</label>
+                                    <textarea
+                                        wire:model="themeConfigJson"
+                                        id="tpl-theme-json"
+                                        rows="12"
+                                        class="w-full bg-white border border-border rounded-xl p-3.5 text-xs font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                    ></textarea>
+                                    <x-input-error :messages="$errors->get('themeConfigJson')" />
+                                </div>
+                            @endif
+                        </div>
 
-                                <!-- Live Swatch & Mini Card Preview -->
-                                <div class="lg:col-span-4 rounded-2xl border p-5 text-center space-y-3" style="background-color: {{ $resolvedPreviewTheme['secondaryColor'] }}; border-color: {{ $resolvedPreviewTheme['accentColor'] }};">
-                                    <p class="text-[10px] uppercase tracking-[0.22em] font-bold" style="color: {{ $resolvedPreviewTheme['primaryColor'] }};">
-                                        Simulasi Kartu Tema
-                                    </p>
-                                    <h5 class="text-xl font-bold leading-snug" style="color: {{ $resolvedPreviewTheme['primaryColor'] }}; font-family: '{{ $resolvedPreviewTheme['fontHeading'] }}', serif;">
-                                        Dina &amp; Raka
-                                    </h5>
-                                    <p class="text-xs text-slate-600" style="font-family: '{{ $resolvedPreviewTheme['fontBody'] }}', sans-serif;">
-                                        Minggu, 18 Oktober 2026 &bull; Jakarta
-                                    </p>
-                                    <div class="pt-1">
-                                        <span
-                                            class="inline-block px-4 py-2 text-xs font-bold shadow-sm"
-                                            style="background-color: {{ $resolvedPreviewTheme['buttonColor'] }}; color: {{ $resolvedPreviewTheme['buttonTextColor'] }}; border-radius: {{ $resolvedPreviewTheme['buttonStyle'] === 'pill' ? '9999px' : ($resolvedPreviewTheme['buttonStyle'] === 'square' ? '6px' : '12px') }};"
-                                        >
-                                            Buka Undangan
-                                        </span>
+                        <!-- Right Column: LIVE THEME PREVIEW Card -->
+                        <div class="lg:col-span-6 rounded-2xl bg-white border border-border p-4 flex flex-col gap-3.5 shadow-sm">
+                            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-secondary">
+                                <svg class="size-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <circle cx="12" cy="12" r="4" />
+                                </svg>
+                                <span>Live Theme Preview</span>
+                            </div>
+
+                            <!-- 3 Swatch Boxes matching reference UI -->
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach ([
+                                    'Primary' => $resolvedPreviewTheme['primaryColor'],
+                                    'Secondary' => $resolvedPreviewTheme['secondaryColor'],
+                                    'Accent' => $resolvedPreviewTheme['accentColor'],
+                                ] as $swatchLabel => $hex)
+                                    <div class="rounded-xl border border-border p-2.5 flex items-center gap-2 bg-card-grey/30">
+                                        <span class="w-1.5 h-8 rounded-full shrink-0 border border-black/10" style="background-color: {{ $hex }};"></span>
+                                        <div class="min-w-0">
+                                            <p class="text-[9px] font-bold uppercase tracking-wider text-secondary truncate">{{ $swatchLabel }}</p>
+                                            <p class="text-[11px] font-mono font-bold text-foreground truncate">{{ $hex }}</p>
+                                        </div>
                                     </div>
+                                @endforeach
+                            </div>
+
+                            <!-- Font & Layout Boxes -->
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="rounded-xl border border-border p-3 bg-card-grey/20">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Font Family</p>
+                                    <p class="text-xs font-bold text-foreground mt-1 truncate">{{ $resolvedPreviewTheme['fontHeading'] }}</p>
+                                    <p class="text-[11px] text-secondary truncate">{{ $resolvedPreviewTheme['fontBody'] }}</p>
+                                </div>
+                                <div class="rounded-xl border border-border p-3 bg-card-grey/20">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Layout Variant</p>
+                                    <p class="text-xs font-bold text-foreground mt-1 truncate">{{ $layouts[$blade_path]['label'] ?? 'Default' }}</p>
+                                    <p class="text-[11px] text-secondary truncate">{{ $buttonStyles[$resolvedPreviewTheme['buttonStyle']] ?? 'Rounded' }}</p>
                                 </div>
                             </div>
-                        @else
-                            <div class="flex flex-col gap-2">
-                                <label for="tpl-theme-json" class="text-xs font-medium text-secondary">Struktur JSON theme_config</label>
-                                <textarea
-                                    wire:model="themeConfigJson"
-                                    id="tpl-theme-json"
-                                    rows="11"
-                                    class="w-full bg-white border border-border rounded-xl p-4 text-xs font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                ></textarea>
-                                <x-input-error :messages="$errors->get('themeConfigJson')" />
+
+                            <!-- Visual Sample Card -->
+                            <div class="rounded-2xl border p-5 text-center space-y-2.5" style="background-color: {{ $resolvedPreviewTheme['secondaryColor'] }}; border-color: {{ $resolvedPreviewTheme['accentColor'] }};">
+                                <p class="text-[10px] uppercase tracking-[0.22em] font-bold" style="color: {{ $resolvedPreviewTheme['primaryColor'] }};">
+                                    The Wedding Of
+                                </p>
+                                <h5 class="text-xl font-bold leading-snug" style="color: {{ $resolvedPreviewTheme['primaryColor'] }}; font-family: '{{ $resolvedPreviewTheme['fontHeading'] }}', serif;">
+                                    Dina &amp; Raka
+                                </h5>
+                                <p class="text-xs text-slate-600" style="font-family: '{{ $resolvedPreviewTheme['fontBody'] }}', sans-serif;">
+                                    Minggu, 18 Oktober 2026 &bull; Jakarta
+                                </p>
+                                <div class="pt-1">
+                                    <span
+                                        class="inline-block px-5 py-2 text-xs font-bold shadow-sm"
+                                        style="background-color: {{ $resolvedPreviewTheme['buttonColor'] }}; color: {{ $resolvedPreviewTheme['buttonTextColor'] }}; border-radius: {{ $resolvedPreviewTheme['buttonStyle'] === 'pill' ? '9999px' : ($resolvedPreviewTheme['buttonStyle'] === 'square' ? '6px' : '12px') }};"
+                                    >
+                                        Buka Undangan
+                                    </span>
+                                </div>
                             </div>
-                        @endif
+                        </div>
                     </div>
 
-                    <div class="pt-3 border-t border-border flex justify-end gap-3">
-                        <button type="button" wire:click="closeFormModal" class="px-5 py-2.5 rounded-full ring-1 ring-border text-sm font-semibold text-foreground hover:bg-muted cursor-pointer">
-                            Batal
-                        </button>
-                        <button type="submit" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-bold cursor-pointer">
+                    <!-- Footer Buttons matching Reference -->
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="submit" class="w-full py-3.5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-bold cursor-pointer transition-colors shadow-sm shadow-primary/20">
                             {{ $editingId ? 'Simpan Perubahan' : 'Simpan Template' }}
+                        </button>
+                        <button type="button" wire:click="closeFormModal" class="w-full py-3.5 rounded-full ring-1 ring-border bg-white text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
+                            Batal
                         </button>
                     </div>
                 </form>
