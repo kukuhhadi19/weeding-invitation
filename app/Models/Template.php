@@ -18,6 +18,7 @@ class Template extends Model
         'category_id',
         'name',
         'slug',
+        'template_key',
         'thumbnail_path',
         'blade_path',
         'is_premium',

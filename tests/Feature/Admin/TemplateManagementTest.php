@@ -95,6 +95,7 @@ test('admin can create template with thumbnail upload and locked themeConfig vis
         ->call('openCreateModal')
         ->set('name', 'Royal Javanese Blue')
         ->assertSet('slug', 'royal-javanese-blue')
+        ->assertSet('template_key', 'royal_javanese_blue')
         ->set('category_id', (string) $category->id)
         ->set('blade_path', 'invitation-templates.adat-nusantara')
         ->set('is_premium', true)
@@ -107,6 +108,7 @@ test('admin can create template with thumbnail upload and locked themeConfig vis
     $created = Template::where('slug', 'royal-javanese-blue')->first();
 
     expect($created)->not->toBeNull()
+        ->and($created->template_key)->toBe('royal_javanese_blue')
         ->and($created->category_id)->toBe($category->id)
         ->and($created->is_premium)->toBeTrue()
         ->and($created->theme_config['primaryColor'])->toBe('#1D4ED8')
@@ -114,6 +116,38 @@ test('admin can create template with thumbnail upload and locked themeConfig vis
         ->and($created->theme_config['buttonStyle'])->toBe('pill');
 
     Storage::disk('public')->assertExists($created->thumbnail_path);
+});
+
+test('admin create modal auto-syncs slug and template_key cleanly and rejects duplicate key', function () {
+    $this->seed(CategorySeeder::class);
+    $this->seed(TemplateSeeder::class);
+    $category = Category::first();
+    $admin = createTemplateAdmin();
+
+    // Auto-fills both fields, manual override stops syncing only that field, reset restores both
+    Volt::actingAs($admin)
+        ->test('pages.admin.templates')
+        ->call('openCreateModal')
+        ->set('name', 'Senja Merona')
+        ->assertSet('slug', 'senja-merona')
+        ->assertSet('template_key', 'senja_merona')
+        ->set('template_key', 'custom_senja_key')
+        ->set('name', 'Senja Merona Baru')
+        ->assertSet('slug', 'senja-merona-baru')
+        ->assertSet('template_key', 'custom_senja_key')
+        ->call('resetIdentifiersFromName')
+        ->assertSet('slug', 'senja-merona-baru')
+        ->assertSet('template_key', 'senja_merona_baru');
+
+    // Duplicate template_key validation error
+    Volt::actingAs($admin)
+        ->test('pages.admin.templates')
+        ->call('openCreateModal')
+        ->set('name', 'Unik Baru')
+        ->set('category_id', (string) $category->id)
+        ->set('template_key', 'classic_floral_ivory')
+        ->call('save')
+        ->assertHasErrors(['template_key']);
 });
 
 test('admin can save locked themeConfig via json tab and invalid json or blade path is rejected', function () {

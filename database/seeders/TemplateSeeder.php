@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Template;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class TemplateSeeder extends Seeder
 {
@@ -113,6 +114,7 @@ class TemplateSeeder extends Seeder
                 [
                     'category_id' => $category->id,
                     'name' => $data['name'],
+                    'template_key' => Str::slug($data['slug'], '_'),
                     'blade_path' => $data['blade_path'],
                     'is_premium' => $data['is_premium'],
                     'is_active' => $data['is_active'],

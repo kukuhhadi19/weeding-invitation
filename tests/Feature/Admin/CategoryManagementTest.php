@@ -187,6 +187,7 @@ test('admin can delete unused category and is blocked when templates reference c
         'category_id' => $inUse->id,
         'name' => 'Sample Template',
         'slug' => 'sample-template',
+        'template_key' => 'sample_template',
         'blade_path' => 'invitation-templates.classic-floral',
         'theme_config' => app(ThemeConfigService::class)->defaultConfig(),
     ]);

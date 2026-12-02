@@ -42,6 +42,8 @@ new #[Layout('layouts.app')] class extends Component
 
     public bool $slugManuallyEdited = false;
 
+    public bool $templateKeyManuallyEdited = false;
+
     public ?string $feedbackMessage = null;
 
     public ?string $feedbackError = null;
@@ -49,6 +51,8 @@ new #[Layout('layouts.app')] class extends Component
     public string $name = '';
 
     public string $slug = '';
+
+    public string $template_key = '';
 
     public int|string $category_id = '';
 
@@ -88,14 +92,47 @@ new #[Layout('layouts.app')] class extends Component
 
     public function updatedName(string $value): void
     {
-        if (! $this->editingId && ! $this->slugManuallyEdited) {
-            $this->slug = Str::slug($value);
+        if (! $this->editingId) {
+            if (! $this->slugManuallyEdited) {
+                $this->slug = Str::slug($value);
+            }
+
+            if (! $this->templateKeyManuallyEdited) {
+                $this->template_key = Str::slug($value, '_');
+            }
         }
     }
 
-    public function updatedSlug(): void
+    public function updatedSlug(string $value): void
     {
+        if (trim($value) === '' && ! $this->editingId) {
+            $this->slugManuallyEdited = false;
+            $this->slug = Str::slug($this->name);
+
+            return;
+        }
+
         $this->slugManuallyEdited = true;
+    }
+
+    public function updatedTemplateKey(string $value): void
+    {
+        if (trim($value) === '' && ! $this->editingId) {
+            $this->templateKeyManuallyEdited = false;
+            $this->template_key = Str::slug($this->name, '_');
+
+            return;
+        }
+
+        $this->templateKeyManuallyEdited = true;
+    }
+
+    public function resetIdentifiersFromName(): void
+    {
+        $this->slugManuallyEdited = false;
+        $this->templateKeyManuallyEdited = false;
+        $this->slug = Str::slug($this->name);
+        $this->template_key = Str::slug($this->name, '_');
     }
 
     public function switchThemeMode(string $mode, ThemeConfigService $themeService): void
@@ -136,12 +173,14 @@ new #[Layout('layouts.app')] class extends Component
         $this->editingId = $template->id;
         $this->name = $template->name;
         $this->slug = $template->slug;
+        $this->template_key = (string) ($template->template_key ?? Str::slug($template->slug, '_'));
         $this->category_id = (string) $template->category_id;
         $this->blade_path = $template->blade_path;
         $this->is_premium = (bool) $template->is_premium;
         $this->is_active = (bool) $template->is_active;
         $this->existingThumbnail = $template->thumbnail_path;
         $this->slugManuallyEdited = true;
+        $this->templateKeyManuallyEdited = true;
         $this->themeConfig = $themeService->resolveForRender($template->theme_config);
         $this->themeConfigJson = (string) json_encode($this->themeConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $this->showFormModal = true;
@@ -163,6 +202,7 @@ new #[Layout('layouts.app')] class extends Component
     {
         $this->feedbackError = null;
         $this->slug = Str::slug($this->slug !== '' ? $this->slug : $this->name);
+        $this->template_key = Str::slug($this->template_key !== '' ? $this->template_key : $this->name, '_');
         $layoutKeys = array_keys($themeService->availableLayouts());
 
         $validated = $this->validate([
@@ -174,6 +214,13 @@ new #[Layout('layouts.app')] class extends Component
                 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::unique('templates', 'slug')->ignore($this->editingId),
             ],
+            'template_key' => [
+                'required',
+                'string',
+                'max:140',
+                'regex:/^[a-z0-9]+(?:_[a-z0-9]+)*$/',
+                Rule::unique('templates', 'template_key')->ignore($this->editingId),
+            ],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'blade_path' => ['required', 'string', Rule::in($layoutKeys)],
             'is_premium' => ['boolean'],
@@ -184,6 +231,9 @@ new #[Layout('layouts.app')] class extends Component
             'slug.required' => 'Slug template wajib diisi.',
             'slug.regex' => 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
             'slug.unique' => 'Slug template sudah digunakan.',
+            'template_key.required' => 'Template key wajib diisi.',
+            'template_key.regex' => 'Template key hanya boleh berisi huruf kecil, angka, dan garis bawah (_).',
+            'template_key.unique' => 'Template key sudah digunakan.',
             'category_id.required' => 'Kategori template wajib dipilih.',
             'category_id.exists' => 'Kategori yang dipilih tidak ditemukan.',
             'blade_path.in' => 'Layout Blade yang dipilih tidak terdaftar atau tidak tersedia.',
@@ -212,6 +262,7 @@ new #[Layout('layouts.app')] class extends Component
             'category_id' => (int) $validated['category_id'],
             'name' => trim($validated['name']),
             'slug' => $validated['slug'],
+            'template_key' => $validated['template_key'],
             'thumbnail_path' => $thumbnailPath,
             'blade_path' => $validated['blade_path'],
             'is_premium' => (bool) $validated['is_premium'],
@@ -319,6 +370,7 @@ new #[Layout('layouts.app')] class extends Component
             $query->where(function ($subQuery) use ($term): void {
                 $subQuery->where('name', 'like', $term)
                     ->orWhere('slug', 'like', $term)
+                    ->orWhere('template_key', 'like', $term)
                     ->orWhere('blade_path', 'like', $term);
             });
         }
@@ -375,6 +427,7 @@ new #[Layout('layouts.app')] class extends Component
         $this->editingId = null;
         $this->name = '';
         $this->slug = '';
+        $this->template_key = '';
         $this->category_id = '';
         $this->blade_path = 'invitation-templates.classic-floral';
         $this->is_premium = false;
@@ -382,6 +435,7 @@ new #[Layout('layouts.app')] class extends Component
         $this->thumbnailUpload = null;
         $this->existingThumbnail = null;
         $this->slugManuallyEdited = false;
+        $this->templateKeyManuallyEdited = false;
         $this->resetThemeState($themeService);
     }
 }; ?>
@@ -542,7 +596,9 @@ new #[Layout('layouts.app')] class extends Component
                             <div class="p-5 flex-1 flex flex-col gap-3">
                                 <div>
                                     <h3 class="font-bold text-lg text-foreground truncate">{{ $template->name }}</h3>
-                                    <p class="text-xs font-mono text-secondary mt-0.5 truncate">{{ $template->slug }}</p>
+                                    <p class="text-xs font-mono text-secondary mt-0.5 truncate">
+                                        {{ $template->slug }} &bull; <span class="text-foreground/70">{{ $template->template_key }}</span>
+                                    </p>
                                 </div>
 
                                 <div class="flex items-center justify-between gap-2 rounded-xl bg-card-grey/50 border border-border px-3 py-2 text-xs">
@@ -616,13 +672,47 @@ new #[Layout('layouts.app')] class extends Component
                     </button>
                 </div>
 
-                <form wire:submit="save" class="p-6 flex flex-col gap-6">
+                <form
+                    wire:submit="save"
+                    x-data="{
+                        toSlug(value) {
+                            return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                                .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                        },
+                        toTemplateKey(value) {
+                            return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                                .toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                        },
+                        syncFromName(value) {
+                            if ($wire.editingId) return;
+                            if (!$wire.slugManuallyEdited) {
+                                $wire.slug = this.toSlug(value);
+                            }
+                            if (!$wire.templateKeyManuallyEdited) {
+                                $wire.template_key = this.toTemplateKey(value);
+                            }
+                        }
+                    }"
+                    class="p-6 flex flex-col gap-6"
+                >
                     <!-- Section 1: Basic Info -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="tpl-name" class="text-sm font-medium text-secondary">Nama Template</label>
+                        <div class="flex flex-col gap-1.5 md:col-span-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="tpl-name" class="text-sm font-medium text-secondary">Nama Template</label>
+                                @if (! $editingId && ($slugManuallyEdited || $templateKeyManuallyEdited))
+                                    <button
+                                        type="button"
+                                        wire:click="resetIdentifiersFromName"
+                                        class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                    >
+                                        Sinkronkan ulang Slug &amp; Key
+                                    </button>
+                                @endif
+                            </div>
                             <input
                                 wire:model.live="name"
+                                @input="syncFromName($event.target.value)"
                                 id="tpl-name"
                                 type="text"
                                 placeholder="Contoh: Royal Javanese Gold"
@@ -634,13 +724,29 @@ new #[Layout('layouts.app')] class extends Component
                         <div class="flex flex-col gap-1.5">
                             <label for="tpl-slug" class="text-sm font-medium text-secondary">Slug Template</label>
                             <input
-                                wire:model="slug"
+                                wire:model.live="slug"
+                                @input="if ($event.target.value.trim() === '' && !$wire.editingId) { $wire.slugManuallyEdited = false; $wire.slug = toSlug($wire.name); } else { $wire.slugManuallyEdited = true; }"
                                 id="tpl-slug"
                                 type="text"
                                 placeholder="royal-javanese-gold"
                                 class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
+                            <p class="text-[11px] text-secondary">Otomatis dari Nama Template (kebab-case), dapat diubah manual.</p>
                             <x-input-error :messages="$errors->get('slug')" />
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <label for="tpl-key" class="text-sm font-medium text-secondary">Template Key</label>
+                            <input
+                                wire:model.live="template_key"
+                                @input="if ($event.target.value.trim() === '' && !$wire.editingId) { $wire.templateKeyManuallyEdited = false; $wire.template_key = toTemplateKey($wire.name); } else { $wire.templateKeyManuallyEdited = true; }"
+                                id="tpl-key"
+                                type="text"
+                                placeholder="royal_javanese_gold"
+                                class="w-full bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm font-mono text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            />
+                            <p class="text-[11px] text-secondary">Otomatis dari Nama Template (snake_case), dapat diubah manual.</p>
+                            <x-input-error :messages="$errors->get('template_key')" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
