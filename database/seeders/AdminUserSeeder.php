@@ -17,10 +17,10 @@ class AdminUserSeeder extends Seeder
         $enterpriseTier = SubscriptionTier::where('slug', 'enterprise')->first();
 
         User::updateOrCreate(
-            ['email' => 'admin@wedding.test'],
+            ['email' => 'admin@admin.com'],
             [
-                'name' => 'Admin Platform',
-                'password' => Hash::make('Admin123!'),
+                'name' => 'admin',
+                'password' => Hash::make('Password123#'),
                 'email_verified_at' => now(),
                 'role' => 'admin',
                 'subscription_tier_id' => $enterpriseTier?->id,

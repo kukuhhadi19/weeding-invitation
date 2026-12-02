@@ -3,6 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\SubscriptionTierSeeder;
+use Illuminate\Support\Facades\Hash;
 
 test('admin can access admin dashboard', function () {
     $admin = User::factory()->create([
@@ -47,4 +50,17 @@ test('verified user can access dashboard and sees tier info', function () {
 
     $response->assertOk();
     $response->assertSee('Selamat datang, '.$user->name);
+});
+
+test('admin user seeder creates admin account with updated simple credentials', function () {
+    $this->seed(SubscriptionTierSeeder::class);
+    $this->seed(AdminUserSeeder::class);
+
+    $admin = User::where('email', 'admin@admin.com')->first();
+
+    expect($admin)->not->toBeNull()
+        ->and($admin->name)->toBe('admin')
+        ->and($admin->role)->toBe('admin')
+        ->and($admin->email_verified_at)->not->toBeNull()
+        ->and(Hash::check('Password123#', $admin->password))->toBeTrue();
 });
