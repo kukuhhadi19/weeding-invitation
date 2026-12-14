@@ -1,15 +1,13 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Invitation;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\ThemeConfigService;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\TemplateSeeder;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Volt\Volt;
 
@@ -252,22 +250,9 @@ test('admin can edit, toggle status, and delete unused template with invitation 
     Storage::disk('public')->assertExists($template->thumbnail_path);
 
     // Block deletion if referenced in invitations table
-    if (! Schema::hasTable('invitations')) {
-        Schema::create('invitations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id');
-            $table->foreignId('template_id');
-            $table->string('status')->default('draft');
-            $table->timestamps();
-        });
-    }
-
-    DB::table('invitations')->insert([
+    $invitation = Invitation::factory()->create([
         'user_id' => $admin->id,
         'template_id' => $template->id,
-        'status' => 'draft',
-        'created_at' => now(),
-        'updated_at' => now(),
     ]);
 
     Volt::actingAs($admin)
@@ -279,7 +264,7 @@ test('admin can edit, toggle status, and delete unused template with invitation 
     expect(Template::find($template->id))->not->toBeNull();
 
     // Unlink and delete cleanly
-    DB::table('invitations')->truncate();
+    $invitation->delete();
 
     Volt::actingAs($admin)
         ->test('pages.admin.templates')
@@ -288,8 +273,6 @@ test('admin can edit, toggle status, and delete unused template with invitation 
 
     expect(Template::find($template->id))->toBeNull();
     Storage::disk('public')->assertMissing($template->thumbnail_path);
-
-    Schema::dropIfExists('invitations');
 });
 
 test('admin studio live preview renders pattern divider updates and applies color recommendations', function () {

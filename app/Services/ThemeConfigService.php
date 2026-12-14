@@ -230,6 +230,55 @@ class ThemeConfigService
     }
 
     /**
+     * Build locked CSS custom properties from template theme_config.
+     * Emits both semantic tokens (--color-primary, etc.) and template tokens (--inv-primary, etc.).
+     *
+     * @param  array<string, mixed>|null  $config
+     * @return array<string, string>
+     */
+    public function cssCustomProperties(?array $config): array
+    {
+        $resolved = $this->resolveForRender($config);
+        $buttonRadius = $this->buttonBorderRadius($resolved);
+        $fontHeading = "'{$resolved['fontHeading']}', Georgia, serif";
+        $fontBody = "'{$resolved['fontBody']}', sans-serif";
+
+        return [
+            '--color-primary' => $resolved['primaryColor'],
+            '--color-secondary' => $resolved['secondaryColor'],
+            '--color-accent' => $resolved['accentColor'],
+            '--color-button' => $resolved['buttonColor'],
+            '--color-button-text' => $resolved['buttonTextColor'],
+            '--button-radius' => $buttonRadius,
+            '--font-heading' => $fontHeading,
+            '--font-body' => $fontBody,
+            '--inv-primary' => $resolved['primaryColor'],
+            '--inv-secondary' => $resolved['secondaryColor'],
+            '--inv-accent' => $resolved['accentColor'],
+            '--inv-btn-bg' => $resolved['buttonColor'],
+            '--inv-btn-text' => $resolved['buttonTextColor'],
+            '--inv-btn-radius' => $buttonRadius,
+            '--inv-font-heading' => $fontHeading,
+            '--inv-font-body' => $fontBody,
+        ];
+    }
+
+    /**
+     * Render inline CSS declaration string of locked custom properties for :root or container scope.
+     *
+     * @param  array<string, mixed>|null  $config
+     */
+    public function cssVariablesDeclaration(?array $config): string
+    {
+        $lines = [];
+        foreach ($this->cssCustomProperties($config) as $property => $value) {
+            $lines[] = "{$property}: {$value};";
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
      * Build safe inline CSS background-image snippet matching backgroundPattern.
      */
     public function patternCss(array $config): string
@@ -736,6 +785,9 @@ class ThemeConfigService
      */
     public function dummyInvitationData(): array
     {
+        $sampleDate = now()->addDays(30)->setTime(8, 0);
+        $formattedDate = $sampleDate->locale('id')->translatedFormat('l, d F Y');
+
         return [
             'guest_name' => 'Bapak/Ibu Tamu Kehormatan',
             'groom_name' => 'Raka Pratama',
@@ -743,30 +795,50 @@ class ThemeConfigService
             'groom_parents' => 'Putra dari Bpk. Hendra Wijaya & Ibu Siti Aminah',
             'bride_parents' => 'Putri dari Bpk. Agus Santoso & Ibu Dewi Kurnia',
             'quote' => 'Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu agar kamu cenderung dan merasa tenteram kepadanya.',
+            'primary_event_date' => $formattedDate,
+            'primary_event_location' => 'Jakarta Selatan',
+            'countdown' => [
+                'status' => 'upcoming',
+                'label' => 'Menuju Akad Nikah',
+                'event_title' => 'Akad Nikah',
+                'target_iso' => $sampleDate->toIso8601String(),
+                'target_date_label' => $formattedDate.' • 08:00 - 10:00 WIB',
+                'days' => 30,
+                'hours' => 0,
+                'minutes' => 0,
+                'seconds' => 0,
+            ],
             'events' => [
                 [
+                    'type' => 'akad',
                     'title' => 'Akad Nikah',
-                    'date' => 'Minggu, 18 Oktober 2026',
+                    'date' => $formattedDate,
                     'time' => '08:00 - 10:00 WIB',
                     'venue' => 'Masjid Agung Al-Azhar',
                     'address' => 'Jl. Sisingamangaraja No. 1, Kebayoran Baru, Jakarta Selatan',
+                    'maps_embed_url' => null,
+                    'maps_external_url' => 'https://www.google.com/maps/search/?api=1&query=-6.2353,106.7989',
                 ],
                 [
+                    'type' => 'resepsi',
                     'title' => 'Resepsi Pernikahan',
-                    'date' => 'Minggu, 18 Oktober 2026',
+                    'date' => $formattedDate,
                     'time' => '11:00 - 14:00 WIB',
                     'venue' => 'Balai Kartini Grand Ballroom',
                     'address' => 'Jl. Gatot Subroto Kav. 37, Kuningan, Jakarta Selatan',
+                    'maps_embed_url' => null,
+                    'maps_external_url' => 'https://www.google.com/maps/search/?api=1&query=-6.2371,106.8271',
                 ],
             ],
             'love_story' => [
-                ['year' => '2022', 'title' => 'Pertama Bertemu', 'story' => 'Dipertemukan dalam proyek kolaborasi kampus di Yogyakarta.'],
-                ['year' => '2025', 'title' => 'Lamaran Keluarga', 'story' => 'Mengikat janji suci di hadapan kedua keluarga besar.'],
+                ['year' => 'Mei 2022', 'date_label' => '14 Mei 2022', 'title' => 'Pertama Bertemu', 'story' => 'Dipertemukan dalam proyek kolaborasi kampus di Yogyakarta.'],
+                ['year' => 'Agustus 2025', 'date_label' => '17 Agustus 2025', 'title' => 'Lamaran Keluarga', 'story' => 'Mengikat janji suci di hadapan kedua keluarga besar.'],
             ],
             'gift_info' => [
-                ['provider' => 'Bank BCA', 'account_number' => '1234567890', 'account_name' => 'Dina Lestari'],
-                ['provider' => 'GoPay / OVO', 'account_number' => '0812-3456-7890', 'account_name' => 'Raka Pratama'],
+                ['type' => 'bank', 'provider' => 'Bank BCA', 'account_number' => '1234567890', 'account_name' => 'Dina Lestari'],
+                ['type' => 'ewallet', 'provider' => 'GoPay', 'account_number' => '081234567890', 'account_name' => 'Raka Pratama'],
             ],
+            'gallery' => [],
             'wishes' => [
                 ['name' => 'Nadia Putri', 'attendance' => 'Hadir', 'message' => 'Selamat menempuh hidup baru Dina & Raka! Semoga sakinah mawaddah warahmah.'],
                 ['name' => 'Bima Sakti', 'attendance' => 'Hadir', 'message' => 'Lancar sampai hari H, doa terbaik untuk keluarga kecil kalian nanti.'],

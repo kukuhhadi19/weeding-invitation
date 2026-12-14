@@ -2,7 +2,11 @@
 
 use App\Http\Controllers\Admin\AdminTemplatePreviewController;
 use App\Http\Controllers\Auth\MagicLoginController;
+use App\Http\Controllers\InvitationPreviewController;
+use App\Http\Controllers\PublicInvitationController;
 use App\Http\Controllers\SubscriptionCheckoutController;
+use App\Http\Controllers\TemplatePreviewController;
+use App\Services\InvitationDraftService;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -15,6 +19,34 @@ Route::get('login/magic/{user}', MagicLoginController::class)
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
+
+Volt::route('templates', 'pages.templates.index')
+    ->middleware(['auth', 'verified'])
+    ->name('templates.index');
+
+Volt::route('templates/{template:slug}/preview', 'pages.templates.preview')
+    ->middleware(['auth', 'verified'])
+    ->name('templates.preview');
+
+Route::get('templates/{template:slug}/render', TemplatePreviewController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('templates.render');
+
+Volt::route('invitations', 'pages.invitations.index')
+    ->middleware(['auth', 'verified'])
+    ->name('invitations.index');
+
+Volt::route('invitations/create', 'pages.invitations.create')
+    ->middleware(['auth', 'verified'])
+    ->name('invitations.create');
+
+Volt::route('invitations/{invitation}/edit', 'pages.invitations.edit')
+    ->middleware(['auth', 'verified'])
+    ->name('invitations.edit');
+
+Route::get('invitations/{invitation}/render', InvitationPreviewController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('invitations.render');
 
 Volt::route('subscription', 'pages.subscription')
     ->middleware(['auth', 'verified'])
@@ -40,3 +72,8 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 require __DIR__.'/auth.php';
+
+// Catch-all public wedding invitation route MUST remain last to avoid shadowing system routes.
+Route::get('{slug}', PublicInvitationController::class)
+    ->where('slug', InvitationDraftService::reservedSlugExclusionRegex())
+    ->name('invitations.public');

@@ -70,6 +70,8 @@ new class extends Component
         @php
             $isAdminUser = auth()->user()?->isAdmin() ?? false;
             $isDashboard = request()->routeIs('dashboard');
+            $isUserTemplates = request()->routeIs('templates.*');
+            $isInvitations = request()->routeIs('invitations.*');
             $isAccount = request()->routeIs('profile') || request()->routeIs('subscription.*');
             $isTransactions = request()->routeIs('transactions.*');
             $isAdminOverview = request()->routeIs('admin.dashboard');
@@ -151,10 +153,11 @@ new class extends Component
                             </div>
                         </a>
 
-                        <button
-                            type="button"
-                            @click="sidebarOpen = false; $dispatch('open-soon-modal', { title: 'Katalog Template', description: 'Katalog template dinamis dari database dan pratinjau penuh akan tersedia pada tahap Issue #6 & Issue #7.', issue: 'Issue #6 & #7' })"
-                            class="w-full flex items-center justify-between rounded-xl p-3 gap-3 text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer text-left"
+                        <a
+                            href="{{ route('templates.index') }}"
+                            wire:navigate
+                            @click="sidebarOpen = false"
+                            class="flex items-center justify-between rounded-xl p-3 gap-3 transition-all {{ $isUserTemplates ? 'bg-primary/10 text-primary font-semibold' : 'text-secondary hover:bg-muted hover:text-foreground font-medium' }}"
                         >
                             <span class="flex items-center gap-3 min-w-0">
                                 <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -163,25 +166,24 @@ new class extends Component
                                     <rect width="7" height="7" x="14" y="14" rx="1" />
                                     <rect width="7" height="7" x="3" y="14" rx="1" />
                                 </svg>
-                                <span class="text-sm font-medium truncate">Template</span>
+                                <span class="text-sm truncate">Template</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-muted text-secondary shrink-0">Segera</span>
-                        </button>
+                        </a>
 
-                        <button
-                            type="button"
-                            @click="sidebarOpen = false; $dispatch('open-soon-modal', { title: 'Undangan Saya', description: 'Daftar undangan digital, editor split-screen, dan manajemen status publikasi akan hadir pada Issue #8.', issue: 'Issue #8' })"
-                            class="w-full flex items-center justify-between rounded-xl p-3 gap-3 text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer text-left"
+                        <a
+                            href="{{ route('invitations.index') }}"
+                            wire:navigate
+                            @click="sidebarOpen = false"
+                            class="flex items-center justify-between rounded-xl p-3 gap-3 transition-all {{ $isInvitations ? 'bg-primary/10 text-primary font-semibold' : 'text-secondary hover:bg-muted hover:text-foreground font-medium' }}"
                         >
                             <span class="flex items-center gap-3 min-w-0">
                                 <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <rect width="20" height="16" x="2" y="4" rx="2" />
                                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                 </svg>
-                                <span class="text-sm font-medium truncate">Undangan Saya</span>
+                                <span class="text-sm truncate">Undangan Saya</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-muted text-secondary shrink-0">Segera</span>
-                        </button>
+                        </a>
 
                         <button
                             type="button"

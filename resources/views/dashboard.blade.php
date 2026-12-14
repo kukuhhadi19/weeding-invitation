@@ -69,7 +69,6 @@
     <div
         class="flex flex-col gap-8"
         x-data="{
-            wizardInfoOpen: false,
             activeCategory: 'all',
             searchQuery: '',
             previewItem: null,
@@ -123,17 +122,17 @@
                             Upgrade Paket &rarr;
                         </a>
                     @else
-                        <button
-                            type="button"
-                            @click="wizardInfoOpen = true"
-                            class="px-8 py-3.5 rounded-full bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors shadow-lg shadow-primary/30 cursor-pointer inline-flex items-center gap-2"
+                        <a
+                            href="{{ route('templates.index') }}"
+                            wire:navigate
+                            class="px-8 py-3.5 rounded-full bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors shadow-lg shadow-primary/30 inline-flex items-center gap-2"
                         >
                             <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M5 12h14" />
                                 <path d="M12 5v14" />
                             </svg>
                             Buat Undangan
-                        </button>
+                        </a>
 
                         <a
                             href="{{ route('subscription.index') }}"
@@ -182,13 +181,24 @@
             </div>
         @endif
 
+        <!-- Quick Publish / Unpublish Undangan Saya di Dashboard -->
+        <livewire:components.dashboard-invitations-panel />
+
         <!-- Template Showcase Header + Category Filter Pills -->
         <section class="flex flex-col gap-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h2 class="font-bold text-xl text-foreground">Pilihan Desain Undangan</h2>
-                    <p class="text-xs sm:text-sm text-secondary mt-0.5">Pratinjau katalog awal desain (katalog database penuh aktif di Issue #6 &amp; #7).</p>
+                    <p class="text-xs sm:text-sm text-secondary mt-0.5">Pratinjau cepat desain populer — buka Katalog Template untuk filter kategori, tier, &amp; pratinjau langsung.</p>
                 </div>
+                <a
+                    href="{{ route('templates.index') }}"
+                    wire:navigate
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline shrink-0"
+                >
+                    <span>Lihat Semua Katalog</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
 
                 <div class="relative w-full md:w-72">
                     <svg class="size-4 text-secondary absolute left-4 top-1/2 -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -338,40 +348,11 @@
                             </a>
                         </template>
                         <template x-if="!limitReached && (!previewItem?.isPremium || canUsePremium)">
-                            <button type="button" @click="previewItem = null; wizardInfoOpen = true" class="w-full py-3 bg-primary text-white rounded-full font-bold text-sm hover:bg-primary-hover transition-colors cursor-pointer">
+                            <a href="{{ route('templates.index') }}" wire:navigate class="w-full py-3 bg-primary text-white rounded-full font-bold text-sm hover:bg-primary-hover transition-colors text-center block">
                                 Gunakan Desain Ini
-                            </button>
+                            </a>
                         </template>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Invitation Wizard Upcoming Modal -->
-        <div
-            x-show="wizardInfoOpen"
-            x-transition.opacity
-            @click.self="wizardInfoOpen = false"
-            class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"
-            style="display: none;"
-        >
-            <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-bold text-xl text-foreground">Buat Undangan Baru</h3>
-                    <button type="button" @click="wizardInfoOpen = false" class="size-8 rounded-full hover:bg-muted flex items-center justify-center text-secondary cursor-pointer">
-                        <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 6 6 18" />
-                            <path d="m6 6 12 12" />
-                        </svg>
-                    </button>
-                </div>
-                <p class="text-sm text-secondary leading-relaxed mb-6">
-                    Kuota undangan Anda masih tersedia ({{ $quota['is_unlimited'] ? 'Unlimited' : $quota['remaining'] . ' slot tersisa' }}). Katalog template dinamis dan wizard pembuatan undangan akan aktif setelah Issue #7 &amp; Issue #8 diimplementasikan.
-                </p>
-                <div class="flex justify-end gap-3">
-                    <button type="button" @click="wizardInfoOpen = false" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white font-bold text-sm cursor-pointer">
-                        Mengerti
-                    </button>
                 </div>
             </div>
         </div>

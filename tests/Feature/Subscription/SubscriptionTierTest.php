@@ -1,26 +1,15 @@
 <?php
 
+use App\Models\Invitation;
 use App\Models\SubscriptionTier;
+use App\Models\Template;
 use App\Models\User;
 use App\Services\SubscriptionLimitService;
+use Database\Seeders\CategorySeeder;
 use Database\Seeders\SubscriptionTierSeeder;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
+use Database\Seeders\TemplateSeeder;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Volt\Volt;
-
-function createTempInvitationsTable(): void
-{
-    if (! Schema::hasTable('invitations')) {
-        Schema::create('invitations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id');
-            $table->string('status')->default('draft');
-            $table->timestamps();
-        });
-    }
-}
 
 test('subscription tier seeder creates four tiers with accurate limits and array features', function () {
     $this->seed(SubscriptionTierSeeder::class);
@@ -88,25 +77,29 @@ test('subscription limit service enforces active invitation quotas per tier', fu
 
 test('subscription limit service excludes archived invitations and falls back when paid plan expired', function () {
     $this->seed(SubscriptionTierSeeder::class);
-    createTempInvitationsTable();
+    $this->seed(CategorySeeder::class);
+    $this->seed(TemplateSeeder::class);
 
     $service = app(SubscriptionLimitService::class);
     $freeTier = SubscriptionTier::where('slug', 'free')->first();
     $premiumTier = SubscriptionTier::where('slug', 'premium')->first();
+    $template = Template::firstOrFail();
 
     $user = User::factory()->create([
         'subscription_tier_id' => $freeTier->id,
     ]);
 
-    DB::table('invitations')->insert([
-        ['user_id' => $user->id, 'status' => 'archived', 'created_at' => now(), 'updated_at' => now()],
+    Invitation::factory()->archived()->create([
+        'user_id' => $user->id,
+        'template_id' => $template->id,
     ]);
 
     expect($service->countActiveInvitations($user))->toBe(0)
         ->and($service->canCreateInvitation($user))->toBeTrue();
 
-    DB::table('invitations')->insert([
-        ['user_id' => $user->id, 'status' => 'published', 'created_at' => now(), 'updated_at' => now()],
+    Invitation::factory()->published()->create([
+        'user_id' => $user->id,
+        'template_id' => $template->id,
     ]);
 
     expect($service->countActiveInvitations($user))->toBe(1)
@@ -191,9 +184,11 @@ test('subscription page renders four database tiers and highlights current plan'
 
 test('dashboard disables create invitation button and shows upgrade cta when quota reached', function () {
     $this->seed(SubscriptionTierSeeder::class);
-    createTempInvitationsTable();
+    $this->seed(CategorySeeder::class);
+    $this->seed(TemplateSeeder::class);
 
     $freeTier = SubscriptionTier::where('slug', 'free')->first();
+    $template = Template::firstOrFail();
     $user = User::factory()->create([
         'subscription_tier_id' => $freeTier->id,
         'email_verified_at' => now(),
@@ -207,8 +202,9 @@ test('dashboard disables create invitation button and shows upgrade cta when quo
         ->assertDontSee('Batas Undangan Aktif Tercapai');
 
     // Reach quota (1 / 1)
-    DB::table('invitations')->insert([
-        ['user_id' => $user->id, 'status' => 'published', 'created_at' => now(), 'updated_at' => now()],
+    Invitation::factory()->published()->create([
+        'user_id' => $user->id,
+        'template_id' => $template->id,
     ]);
 
     $response = $this->actingAs($user)->get('/dashboard');
@@ -221,12 +217,14 @@ test('dashboard disables create invitation button and shows upgrade cta when quo
 
 test('invitation quota middleware blocks access when active invitation limit is reached', function () {
     $this->seed(SubscriptionTierSeeder::class);
-    createTempInvitationsTable();
+    $this->seed(CategorySeeder::class);
+    $this->seed(TemplateSeeder::class);
 
     Route::middleware(['web', 'auth', 'invitation.quota'])
         ->get('/_test/invitations/create', fn () => response('allowed', 200));
 
     $freeTier = SubscriptionTier::where('slug', 'free')->first();
+    $template = Template::firstOrFail();
     $user = User::factory()->create([
         'subscription_tier_id' => $freeTier->id,
         'email_verified_at' => now(),
@@ -237,8 +235,9 @@ test('invitation quota middleware blocks access when active invitation limit is 
         ->assertOk()
         ->assertSee('allowed');
 
-    DB::table('invitations')->insert([
-        ['user_id' => $user->id, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()],
+    Invitation::factory()->create([
+        'user_id' => $user->id,
+        'template_id' => $template->id,
     ]);
 
     $this->actingAs($user)
