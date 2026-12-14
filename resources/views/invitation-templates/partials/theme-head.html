@@ -1,0 +1,44 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{ google_fonts_url }}" rel="stylesheet">
+{% if og_description %}
+    <meta name="description" content="{{ og_description }}">
+    <meta property="og:title" content="{{ page_title|default('Undangan Pernikahan') }}">
+    <meta property="og:description" content="{{ og_description }}">
+{% endif %}
+{% if og_image %}
+    <meta property="og:image" content="{{ og_image }}">
+{% endif %}
+{{ vite("resources/css/app.css", "resources/js/app.js") }}
+
+<style>
+    :root {
+        {{ css_vars|safe }}
+    }
+
+    .inv-body {
+        font-family: var(--inv-font-body);
+        background-color: #E5E7EB;
+        color: #1F2937;
+    }
+
+    .inv-canvas {
+        background-color: #FFFFFF;
+        {{ pattern_css|safe }}
+    }
+
+    .inv-heading {
+        font-family: var(--inv-font-heading);
+    }
+
+    .inv-btn {
+        background-color: var(--inv-btn-bg);
+        color: var(--inv-btn-text);
+        border-radius: var(--inv-btn-radius);
+    }
+
+    .inv-divider-arch {
+        border-top-left-radius: 9999px;
+        border-top-right-radius: 9999px;
+    }
+</style>

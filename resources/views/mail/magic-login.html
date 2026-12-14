@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>Tautan Masuk Instan</title>
+</head>
+<body style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #EFF2F7; color: #080C1A; padding: 32px 16px;">
+    <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 32px; border: 1px solid #F3F4F3;">
+        <h1 style="margin: 0 0 12px; font-size: 20px; color: #080C1A;">Halo, {{ user_name }}</h1>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #6A7686;">
+            Klik tombol di bawah ini untuk langsung masuk ke akun <strong>{{ app_name }}</strong> Anda tanpa kata sandi.
+            Tautan ini berlaku selama {{ expires_minutes }} menit dan hanya dapat digunakan satu kali.
+        </p>
+        <p style="margin: 24px 0;">
+            <a href="{{ url }}" style="display: inline-block; background-color: #165DFF; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 24px; border-radius: 12px;">
+                Masuk ke {{ app_name }}
+            </a>
+        </p>
+        <p style="margin: 0; font-size: 12px; color: #6A7686; word-break: break-all;">
+            Jika tombol tidak berfungsi, salin tautan ini ke browser Anda:<br>{{ url }}
+        </p>
+    </div>
+</body>
+</html>

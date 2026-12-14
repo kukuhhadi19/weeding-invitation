@@ -1,0 +1,126 @@
+{% extends "layouts.app" %}
+
+{% block title %}Admin — Kategori Template{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Manajemen Kategori Template</h1>
+{% endblock %}
+
+{% block content %}
+<div x-data="{
+    editing: null,
+    form: { id: null, name: '', slug: '', icon: '', description: '', sort_order: 0, is_active: true },
+    startCreate() {
+        this.editing = null;
+        this.form = { id: null, name: '', slug: '', icon: '', description: '', sort_order: 0, is_active: true };
+    },
+    startEdit(cat) {
+        this.editing = cat.id;
+        this.form = {
+            id: cat.id,
+            name: cat.name,
+            slug: cat.slug,
+            icon: cat.icon || '',
+            description: cat.description || '',
+            sort_order: cat.sort_order || 0,
+            is_active: !!cat.is_active
+        };
+    }
+}" class="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+
+    <!-- Form Create / Edit -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base" x-text="editing ? 'Edit Kategori' : 'Tambah Kategori Baru'"></h2>
+            <button type="button" x-show="editing" @click="startCreate()" class="text-xs font-bold text-[#165DFF] cursor-pointer">Batal Edit</button>
+        </div>
+
+        <form method="POST" :action="editing ? ('{{ url('/admin/categories') }}/' + editing) : '{{ url('/admin/categories') }}'" class="space-y-4">
+            {{ csrf_field() }}
+            <template x-if="editing">
+                <input type="hidden" name="_method" value="PATCH">
+            </template>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold">Nama Kategori <span class="text-[#ED6B60]">*</span></label>
+                <input type="text" name="name" x-model="form.name" required placeholder="Contoh: Adat Nusantara" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#165DFF]">
+                {% if error("name") %}<p class="text-xs text-[#ED6B60]">{{ error("name") }}</p>{% endif %}
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold">Slug (Opsional)</label>
+                <input type="text" name="slug" x-model="form.slug" placeholder="adat-nusantara" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#165DFF]">
+                {% if error("slug") %}<p class="text-xs text-[#ED6B60]">{{ error("slug") }}</p>{% endif %}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold">Ikon / Tag</label>
+                    <input type="text" name="icon" x-model="form.icon" placeholder="sparkles" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold">Urutan Tampil</label>
+                    <input type="number" name="sort_order" x-model="form.sort_order" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold">Deskripsi</label>
+                <textarea rows="2" name="description" x-model="form.description" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none"></textarea>
+            </div>
+
+            <label class="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" name="is_active" value="1" x-model="form.is_active" class="custom-checkbox">
+                <span>Kategori Aktif di Katalog</span>
+            </label>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold cursor-pointer">
+                <span x-text="editing ? 'Simpan Perubahan' : 'Tambah Kategori'"></span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Table List -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        <div class="p-5 border-b border-[#F3F4F3] flex items-center justify-between">
+            <h2 class="font-bold text-base">Daftar Kategori ({{ categories|length }})</h2>
+        </div>
+
+        <div class="divide-y divide-[#F3F4F3]">
+            {% for cat in categories %}
+                <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-[#EFF2F7] text-[10px] font-bold text-[#6A7686]">#{{ cat.sort_order }}</span>
+                            <h3 class="font-bold text-sm text-[#080C1A]">{{ cat.name }}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-[#30B22D]/15 text-[#228B22]' if cat.is_active else 'bg-slate-200 text-[#6A7686]' }}">
+                                {{ 'Aktif' if cat.is_active else 'Nonaktif' }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-[#6A7686]">Slug: <code class="font-mono">{{ cat.slug }}</code> &bull; {{ cat.templates_count }} template ({{ cat.active_templates_count }} aktif)</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" @click="startEdit({{ cat|js }})" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold cursor-pointer">
+                            Edit
+                        </button>
+                        <form method="POST" action="{{ url('/admin/categories/' ~ cat.id ~ '/toggle') }}">
+                            {{ csrf_field() }}
+                            <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">
+                                {{ 'Nonaktifkan' if cat.is_active else 'Aktifkan' }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url('/admin/categories/' ~ cat.id) }}" onsubmit="return confirm('Hapus kategori {{ cat.name }}?');">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#ED6B60] hover:bg-[#ED6B60]/10 cursor-pointer">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

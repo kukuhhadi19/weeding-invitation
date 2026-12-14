@@ -1,0 +1,361 @@
+{% extends "layouts.app" %}
+
+{% block title %}Admin — Template Studio{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Template Studio &amp; Skema Warna Terkunci</h1>
+{% endblock %}
+
+{% block content %}
+<div x-data="adminTemplateStudio()" class="space-y-6">
+    <!-- Filter & KPI Bar -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <span class="px-3 py-1.5 rounded-xl bg-[#EFF2F7]">Total: {{ total_count }}</span>
+            <span class="px-3 py-1.5 rounded-xl bg-[#30B22D]/15 text-[#228B22]">Aktif: {{ active_count }}</span>
+            <span class="px-3 py-1.5 rounded-xl bg-[#FED71F]/25 text-[#7A5900]">Premium: {{ premium_count }}</span>
+        </div>
+
+        <form method="GET" action="{{ url('/admin/templates') }}" class="flex flex-wrap items-center gap-2">
+            <select name="status" class="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                <option value="all" {{ 'selected' if status_filter == 'all' }}>Semua Status</option>
+                <option value="active" {{ 'selected' if status_filter == 'active' }}>Aktif</option>
+                <option value="inactive" {{ 'selected' if status_filter == 'inactive' }}>Nonaktif</option>
+            </select>
+            <select name="tier" class="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                <option value="all" {{ 'selected' if tier_filter == 'all' }}>Semua Paket</option>
+                <option value="free" {{ 'selected' if tier_filter == 'free' }}>Gratis</option>
+                <option value="premium" {{ 'selected' if tier_filter == 'premium' }}>Premium</option>
+            </select>
+            <select name="category" class="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                <option value="all">Semua Kategori</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {{ 'selected' if category_filter == (cat.id|string) }}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="search" name="q" value="{{ search_query }}" placeholder="Cari nama / key..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#080C1A] text-white text-xs font-bold cursor-pointer">Filter</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[440px_1fr] gap-6 items-start">
+        <!-- Studio Form -->
+        <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-base" x-text="editingId ? 'Edit Template Studio' : 'Buat Template Studio Baru'"></h2>
+                <button type="button" x-show="editingId" @click="resetForm()" class="text-xs font-bold text-[#165DFF] cursor-pointer">Batal Edit</button>
+            </div>
+
+            <!-- HSL Smart Color Recommender -->
+            <div class="rounded-2xl bg-[#EFF2F7] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-[#080C1A]">Rekomendasi Warna Harmonis (HSL)</span>
+                    <button type="button" @click="suggestPalette()" class="px-3 py-1 rounded-lg bg-[#165DFF] text-white text-[11px] font-bold cursor-pointer">
+                        Hasilkan Palet
+                    </button>
+                </div>
+                <p class="text-[11px] text-[#6A7686]" x-show="moodHint" x-text="moodHint"></p>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for preset in palettes %}
+                        <button type="button" @click="applyPreset({{ preset|js }})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-semibold cursor-pointer hover:border-[#165DFF]">
+                            <span class="size-2.5 rounded-full" style="background-color: {{ preset.theme_config.primaryColor }};"></span>
+                            <span>{{ preset.name }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <form method="POST" enctype="multipart/form-data" :action="editingId ? ('{{ url('/admin/templates') }}/' + editingId) : '{{ url('/admin/templates') }}'" class="space-y-4">
+                {{ csrf_field() }}
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PATCH">
+                </template>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold">Nama Template <span class="text-[#ED6B60]">*</span></label>
+                    <input type="text" name="name" x-model="form.name" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#165DFF]">
+                    {% if error("name") %}<p class="text-xs text-[#ED6B60]">{{ error("name") }}</p>{% endif %}
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold">Kategori <span class="text-[#ED6B60]">*</span></label>
+                        <select name="category_id" x-model="form.category_id" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold">Layout Tema <span class="text-[#ED6B60]">*</span></label>
+                        <select name="blade_path" x-model="form.blade_path" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                            {% for l in layouts %}
+                                <option value="{{ l.key }}">{{ l.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold">Slug (Opsional)</label>
+                        <input type="text" name="slug" x-model="form.slug" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                        {% if error("slug") %}<p class="text-xs text-[#ED6B60]">{{ error("slug") }}</p>{% endif %}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold">Template Key (Opsional)</label>
+                        <input type="text" name="template_key" x-model="form.template_key" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none">
+                        {% if error("template_key") %}<p class="text-xs text-[#ED6B60]">{{ error("template_key") }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <!-- Color Pickers -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Primer</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="color" x-model="form.primary_color" class="size-7 rounded border-0 cursor-pointer">
+                            <input type="text" name="primary_color" x-model="form.primary_color" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-mono">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Sekunder</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="color" x-model="form.secondary_color" class="size-7 rounded border-0 cursor-pointer">
+                            <input type="text" name="secondary_color" x-model="form.secondary_color" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-mono">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Aksen</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="color" x-model="form.accent_color" class="size-7 rounded border-0 cursor-pointer">
+                            <input type="text" name="accent_color" x-model="form.accent_color" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Warna Tombol</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="color" x-model="form.button_color" class="size-7 rounded border-0 cursor-pointer">
+                            <input type="text" name="button_color" x-model="form.button_color" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-mono">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Teks Tombol</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="color" x-model="form.button_text_color" class="size-7 rounded border-0 cursor-pointer">
+                            <input type="text" name="button_text_color" x-model="form.button_text_color" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Font Heading</label>
+                        <select name="font_heading" x-model="form.font_heading" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs">
+                            {% for f in font_headings %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Font Body</label>
+                        <select name="font_body" x-model="form.font_body" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs">
+                            {% for f in font_bodies %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Motif Latar</label>
+                        <select name="background_pattern" x-model="form.background_pattern" class="w-full rounded-xl border border-slate-200 px-2 py-2 text-[11px]">
+                            {% for p in background_patterns %}<option value="{{ p.0 }}">{{ p.1 }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Tombol</label>
+                        <select name="button_style" x-model="form.button_style" class="w-full rounded-xl border border-slate-200 px-2 py-2 text-[11px]">
+                            {% for b in button_styles %}<option value="{{ b.0 }}">{{ b.1 }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold">Divider</label>
+                        <select name="section_divider" x-model="form.section_divider" class="w-full rounded-xl border border-slate-200 px-2 py-2 text-[11px]">
+                            {% for d in section_dividers %}<option value="{{ d.0 }}">{{ d.1 }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold">Thumbnail (Opsional, max 2MB)</label>
+                    <input type="file" name="thumbnail" accept="image/*" class="block w-full text-xs text-[#6A7686]">
+                    {% if error("thumbnail") %}<p class="text-xs text-[#ED6B60]">{{ error("thumbnail") }}</p>{% endif %}
+                </div>
+
+                <div class="flex items-center gap-6">
+                    <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_premium" value="1" x-model="form.is_premium" class="custom-checkbox">
+                        <span>Paket Premium</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                        <input type="checkbox" name="is_active" value="1" x-model="form.is_active" class="custom-checkbox">
+                        <span>Aktif</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold cursor-pointer">
+                    <span x-text="editingId ? 'Simpan Perubahan Template' : 'Publikasikan ke Katalog'"></span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Template Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for tpl in templates %}
+                <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden flex flex-col justify-between">
+                    <div class="aspect-[16/9] relative flex items-center justify-center p-4 text-center" style="background-color: {{ tpl.theme_config.secondaryColor }};">
+                        {% if tpl.thumbnail_url %}
+                            <img src="{{ tpl.thumbnail_url }}" alt="{{ tpl.name }}" class="absolute inset-0 w-full h-full object-cover">
+                        {% else %}
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold uppercase tracking-widest" style="color: {{ tpl.theme_config.primaryColor }};">{{ tpl.category_name }}</span>
+                                <p class="font-bold text-base" style="color: {{ tpl.theme_config.primaryColor }};">{{ tpl.name }}</p>
+                            </div>
+                        {% endif %}
+                        <div class="absolute top-3 left-3 flex gap-1.5">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-[#30B22D] text-white' if tpl.is_active else 'bg-slate-600 text-white' }}">
+                                {{ 'Aktif' if tpl.is_active else 'Nonaktif' }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-[#FED71F] text-[#080C1A]' if tpl.is_premium else 'bg-white text-[#080C1A]' }}">
+                                {{ 'Premium' if tpl.is_premium else 'Gratis' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 space-y-3">
+                        <div>
+                            <h3 class="font-bold text-sm text-[#080C1A]">{{ tpl.name }}</h3>
+                            <p class="text-[11px] text-[#6A7686]">{{ tpl.category_name }} &bull; {{ tpl.invitations_count }} undangan &bull; <code class="font-mono">{{ tpl.slug }}</code></p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="startEdit({{ tpl|js }})" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] text-xs font-bold cursor-pointer">Edit</button>
+                            <a href="{{ url('/admin/templates/' ~ tpl.id ~ '/preview') }}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] text-xs font-bold">Preview</a>
+                            <form method="POST" action="{{ url('/admin/templates/' ~ tpl.id ~ '/toggle') }}">
+                                {{ csrf_field() }}
+                                <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">
+                                    {{ 'Nonaktifkan' if tpl.is_active else 'Aktifkan' }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url('/admin/templates/' ~ tpl.id) }}" onsubmit="return confirm('Hapus template {{ tpl.name }}?');">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#ED6B60] hover:bg-[#ED6B60]/10 cursor-pointer">Hapus</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('adminTemplateStudio', () => ({
+        editingId: null,
+        moodHint: '',
+        categories: {{ categories|js }},
+        form: {
+            category_id: {{ (categories[0].id if categories|length > 0 else 1)|js }},
+            name: '',
+            slug: '',
+            template_key: '',
+            blade_path: 'invitation-templates.classic-floral',
+            is_premium: false,
+            is_active: true,
+            primary_color: '#8B5E3C',
+            secondary_color: '#F5E6D3',
+            accent_color: '#D4A574',
+            button_color: '#8B5E3C',
+            button_text_color: '#FFFFFF',
+            font_heading: 'Playfair Display',
+            font_body: 'Lexend Deca',
+            background_pattern: 'floral-01',
+            button_style: 'rounded',
+            section_divider: 'wave',
+        },
+        resetForm() {
+            this.editingId = null;
+            this.form.name = '';
+            this.form.slug = '';
+            this.form.template_key = '';
+        },
+        startEdit(tpl) {
+            this.editingId = tpl.id;
+            const tc = tpl.theme_config;
+            this.form = {
+                category_id: tpl.category_id,
+                name: tpl.name,
+                slug: tpl.slug,
+                template_key: tpl.template_key,
+                blade_path: tpl.blade_path,
+                is_premium: !!tpl.is_premium,
+                is_active: !!tpl.is_active,
+                primary_color: tc.primaryColor,
+                secondary_color: tc.secondaryColor,
+                accent_color: tc.accentColor,
+                button_color: tc.buttonColor,
+                button_text_color: tc.buttonTextColor,
+                font_heading: tc.fontHeading,
+                font_body: tc.fontBody,
+                background_pattern: tc.backgroundPattern,
+                button_style: tc.buttonStyle,
+                section_divider: tc.sectionDivider,
+            };
+        },
+        applyConfig(cfg, bladePath, categorySlug) {
+            this.form.primary_color = cfg.primaryColor;
+            this.form.secondary_color = cfg.secondaryColor;
+            this.form.accent_color = cfg.accentColor;
+            this.form.button_color = cfg.buttonColor;
+            this.form.button_text_color = cfg.buttonTextColor;
+            this.form.font_heading = cfg.fontHeading;
+            this.form.font_body = cfg.fontBody;
+            this.form.background_pattern = cfg.backgroundPattern;
+            this.form.button_style = cfg.buttonStyle;
+            this.form.section_divider = cfg.sectionDivider;
+            if (bladePath) this.form.blade_path = bladePath;
+            if (categorySlug) {
+                const found = this.categories.find(c => c.slug === categorySlug);
+                if (found) this.form.category_id = found.id;
+            }
+        },
+        applyPreset(preset) {
+            this.applyConfig(preset.theme_config, preset.blade_path, preset.category_slug);
+            this.moodHint = preset.name + ' (' + preset.mood + ') diterapkan.';
+        },
+        async suggestPalette() {
+            const res = await fetch('{{ url("/admin/templates/suggest") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({ primary_color: this.form.primary_color })
+            });
+            const data = await res.json().catch(() => null);
+            if (data && data.suggestion) {
+                const s = data.suggestion;
+                this.applyConfig(s.theme_config, s.blade_path, s.category_slug);
+                this.moodHint = s.mood + ': ' + s.reason;
+            }
+        }
+    }));
+});
+</script>
+{% endblock %}

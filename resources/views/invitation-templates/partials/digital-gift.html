@@ -1,0 +1,36 @@
+{% if data.gift_info|length > 0 %}
+    <section class="rounded-2xl p-5 text-center space-y-4 border" style="background-color: var(--inv-secondary); border-color: var(--inv-accent);">
+        <div class="space-y-1">
+            <h3 class="inv-heading text-lg font-bold" style="color: var(--inv-primary);">Hadiah Digital</h3>
+            <p class="text-xs text-slate-600">
+                Doa restu Anda adalah hadiah terindah. Namun apabila berkenan memberi tanda kasih, dapat disalurkan melalui rekening berikut:
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 {{ 'md:grid-cols-2' if data.gift_info|length > 1 else '' }} gap-3 text-left">
+            {% for gift in data.gift_info %}
+                <div class="bg-white rounded-2xl p-4 border shadow-sm space-y-3" style="border-color: var(--inv-accent);" x-data="{ copied: false }">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-900">{{ gift.provider }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase" style="background-color: var(--inv-secondary); color: var(--inv-primary);">
+                            {{ 'E-Wallet' if gift.type == 'ewallet' else 'Bank' }}
+                        </span>
+                    </div>
+
+                    <div>
+                        <p class="font-mono text-base font-bold tracking-wide text-slate-900">{{ gift.account_number }}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">a.n. {{ gift.account_name }}</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="window.copyToClipboard({{ gift.account_number|js }}).then(() => { copied = true; setTimeout(() => copied = false, 2200); })"
+                        class="inv-btn w-full py-2 text-xs font-semibold cursor-pointer"
+                    >
+                        <span x-text="copied ? 'Tersalin!' : 'Salin Nomor Rekening'"></span>
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

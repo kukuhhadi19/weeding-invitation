@@ -1,0 +1,114 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
+use laravel::http::middleware::{Throttle, ValidateSignature};
+use laravel::prelude::*;
+
+use crate::http::handlers::{
+    admin, auth, dashboard, invitations, profile, subscription, templates, transactions, welcome,
+};
+use crate::http::middleware::{ensure_admin, ensure_within_invitation_quota};
+
+pub fn routes(route: &mut Router) {
+    route.get("/", welcome::show);
+
+    route
+        .get("/login/magic/{user}", auth::magic_login)
+        .middleware((ValidateSignature, Throttle::per_minute(6).bucket("magic-login")));
+
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", auth::show_login);
+        route.post("/login", auth::login);
+        route
+            .post("/login/magic", auth::send_magic_link)
+            .middleware(Throttle::per_minute(6).bucket("magic-request"));
+        route.get("/register", auth::show_register);
+        route.post("/register", auth::register);
+        route.get("/forgot-password", auth::show_forgot_password);
+        route.post("/forgot-password", auth::send_reset_link);
+        route.get("/reset-password/{token}", auth::show_reset_password);
+        route.post("/reset-password", auth::reset_password);
+    });
+
+    route.middleware(Authenticate).group(|route| {
+        route.post("/logout", auth::logout);
+
+        route.get("/verify-email", auth::verification_notice);
+        route
+            .post("/verify-email", auth::verification_resend)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/verify-email/{id}/{hash}", auth::verify_email)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
+
+        route.get("/confirm-password", auth::show_confirm_password);
+        route.post("/confirm-password", auth::confirm_password);
+
+        route.get("/profile", profile::show);
+        route.patch("/profile", profile::update_profile);
+        route.put("/password", profile::update_password);
+        route.delete("/profile", profile::destroy);
+    });
+
+    route.middleware((Authenticate, RequireVerifiedEmail)).group(|route| {
+        route.get("/dashboard", dashboard::show);
+
+        route.get("/templates", templates::index);
+        route.get("/templates/{slug}/preview", templates::preview);
+        route.get("/templates/{slug}/render", templates::render);
+
+        route.get("/invitations", invitations::index);
+        route
+            .get("/invitations/create", invitations::create)
+            .middleware(ensure_within_invitation_quota);
+        route
+            .post("/invitations", invitations::store)
+            .middleware(ensure_within_invitation_quota);
+        route.get("/invitations/{id}/edit", invitations::edit);
+        route.patch("/invitations/{id}/couple", invitations::update_couple);
+        route.patch("/invitations/{id}/autosave", invitations::update_couple);
+        route.patch("/invitations/{id}/events", invitations::sync_events);
+        route.patch("/invitations/{id}/love-stories", invitations::sync_love_stories);
+        route.patch("/invitations/{id}/gifts", invitations::sync_gifts);
+        route.post("/invitations/{id}/gallery", invitations::upload_gallery);
+        route.patch("/invitations/{id}/gallery/reorder", invitations::reorder_gallery);
+        route.patch(
+            "/invitations/{id}/gallery/{photo}/caption",
+            invitations::update_gallery_caption,
+        );
+        route.delete("/invitations/{id}/gallery/{photo}", invitations::delete_gallery_photo);
+        route.post("/invitations/{id}/publish", invitations::publish);
+        route.post("/invitations/{id}/unpublish", invitations::unpublish);
+        route.delete("/invitations/{id}", invitations::destroy);
+        route.get("/invitations/{id}/render", invitations::render);
+
+        route.get("/subscription", subscription::show);
+        route.post("/subscription/checkout", subscription::checkout);
+
+        route.get("/transactions", transactions::index);
+    });
+
+    route
+        .middleware((Authenticate, RequireVerifiedEmail, ensure_admin))
+        .prefix("/admin")
+        .group(|route| {
+            route.get("/dashboard", admin::dashboard::show);
+
+            route.get("/categories", admin::categories::index);
+            route.post("/categories", admin::categories::store);
+            route.patch("/categories/{id}", admin::categories::update);
+            route.post("/categories/{id}/toggle", admin::categories::toggle);
+            route.delete("/categories/{id}", admin::categories::destroy);
+
+            route.get("/templates", admin::templates::index);
+            route.post("/templates/suggest", admin::templates::suggest_palette);
+            route.post("/templates", admin::templates::store);
+            route.patch("/templates/{id}", admin::templates::update);
+            route.post("/templates/{id}/toggle", admin::templates::toggle);
+            route.delete("/templates/{id}", admin::templates::destroy);
+            route.get("/templates/{id}/preview", admin::templates::preview);
+        });
+
+    // Catch-all public wedding invitation route MUST remain last.
+    route.get("/{slug}", invitations::public_show);
+
+    route.fallback(async || laravel::abort(404));
+}

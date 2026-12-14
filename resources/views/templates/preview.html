@@ -1,0 +1,64 @@
+{% extends "layouts.app" %}
+
+{% block title %}Pratinjau {{ template.name }}{% endblock %}
+
+{% block header %}
+<div class="flex items-center gap-3">
+    <a href="{{ url('/templates') }}" class="text-xs font-bold text-[#6A7686] hover:text-[#080C1A]">&larr; Katalog</a>
+    <span class="text-slate-300">/</span>
+    <h1 class="text-base sm:text-lg font-bold text-[#080C1A]">{{ template.name }}</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <!-- Top Controls -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold {{ 'bg-[#FED71F] text-[#080C1A]' if template.is_premium else 'bg-[#30B22D] text-white' }}">
+                {{ 'Premium' if template.is_premium else 'Gratis' }}
+            </span>
+            {% if category %}
+                <span class="text-xs font-medium text-[#6A7686]">Kategori: <strong class="text-[#080C1A]">{{ category.name }}</strong></span>
+            {% endif %}
+            <div class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#F3F4F3]">
+                <span class="size-4 rounded-full border border-slate-200" title="Primary" style="background-color: {{ theme_config.primaryColor }};"></span>
+                <span class="size-4 rounded-full border border-slate-200" title="Secondary" style="background-color: {{ theme_config.secondaryColor }};"></span>
+                <span class="size-4 rounded-full border border-slate-200" title="Accent" style="background-color: {{ theme_config.accentColor }};"></span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-[#EFF2F7] text-xs font-semibold">
+                <a href="{{ url('/templates/' ~ template.slug ~ '/preview') }}?viewport=desktop" class="px-3 py-1.5 rounded-lg {{ 'bg-white text-[#080C1A] shadow-xs' if viewport == 'desktop' else 'text-[#6A7686]' }}">
+                    Desktop
+                </a>
+                <a href="{{ url('/templates/' ~ template.slug ~ '/preview') }}?viewport=mobile" class="px-3 py-1.5 rounded-lg {{ 'bg-white text-[#080C1A] shadow-xs' if viewport == 'mobile' else 'text-[#6A7686]' }}">
+                    Mobile (390px)
+                </a>
+            </div>
+
+            {% if can_select %}
+                <a href="{{ url('/invitations/create') }}?template={{ template.slug }}" class="px-4 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold">
+                    Gunakan Template Ini
+                </a>
+            {% else %}
+                <a href="{{ url('/subscription') }}" class="px-4 py-2 rounded-xl bg-[#FED71F] text-[#080C1A] text-xs font-bold">
+                    {{ 'Upgrade Paket untuk Premium' if is_locked else 'Kuota Penuh — Upgrade Paket' }}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Responsive Preview Frame -->
+    <div class="bg-[#080C1A]/5 rounded-3xl p-4 sm:p-6 flex justify-center border border-[#F3F4F3]">
+        <div class="bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200 transition-all duration-300 {{ 'w-[390px]' if viewport == 'mobile' else 'w-full' }}">
+            <iframe
+                src="{{ url('/templates/' ~ template.slug ~ '/render') }}"
+                title="Live Preview {{ template.name }}"
+                class="w-full h-[760px] border-0"
+            ></iframe>
+        </div>
+    </div>
+</div>
+{% endblock %}

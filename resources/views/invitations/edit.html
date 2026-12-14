@@ -1,0 +1,608 @@
+{% extends "layouts.app" %}
+
+{% block title %}Editor Undangan — {{ invitation.bride_name }} &amp; {{ invitation.groom_name }}{% endblock %}
+
+{% block header %}
+<div class="flex items-center gap-3">
+    <a href="{{ url('/invitations') }}" class="text-xs font-bold text-[#6A7686] hover:text-[#080C1A]">&larr; Undangan Saya</a>
+    <span class="text-slate-300">/</span>
+    <div class="leading-tight">
+        <h1 class="text-sm sm:text-base font-bold text-[#080C1A]">{{ invitation.bride_name }} &amp; {{ invitation.groom_name }}</h1>
+        <p class="text-[11px] text-[#6A7686]">Tema terkunci: {{ template.name }}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div x-data="invitationEditor()" class="space-y-5">
+    <!-- Top Status & Tabs Bar -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap gap-1.5">
+            {% for t in [('couple', '1. Mempelai & Musik'), ('events', '2. Acara & Peta'), ('story', '3. Kisah Cinta'), ('gift', '4. Amplop Digital'), ('gallery', '5. Galeri Foto'), ('publish', '6. Publikasi & Bagikan')] %}
+                <button
+                    type="button"
+                    @click="tab = '{{ t.0 }}'"
+                    :class="tab === '{{ t.0 }}' ? 'bg-[#165DFF] text-white' : 'bg-[#EFF2F7] text-[#6A7686] hover:text-[#080C1A]'"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                >
+                    {{ t.1 }}
+                </button>
+            {% endfor %}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="text-[#6A7686]" x-show="autosaveStatus" x-text="autosaveStatus"></span>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if invitation.status == 'published' else 'bg-[#FED71F]/25 text-[#7A5900]' }}">
+                {{ invitation.status }}
+            </span>
+            <button type="button" @click="mobilePreviewOpen = true" class="xl:hidden px-3 py-1.5 rounded-xl bg-[#080C1A] text-white font-bold cursor-pointer">
+                Preview Live
+            </button>
+        </div>
+    </div>
+
+    <!-- Split Screen Layout -->
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(380px,0.8fr)] gap-6 items-start">
+        <!-- Left Column: Wizard Forms -->
+        <div class="space-y-5">
+            <template x-if="feedbackMsg">
+                <div class="rounded-2xl bg-[#30B22D]/10 border border-[#30B22D]/30 px-4 py-3 text-xs font-semibold text-[#1E7A1B]" x-text="feedbackMsg"></div>
+            </template>
+
+            <template x-if="errorList.length > 0">
+                <div class="rounded-2xl bg-[#ED6B60]/10 border border-[#ED6B60]/30 px-4 py-3 text-xs text-[#C0392B] space-y-1">
+                    <p class="font-bold">Mohon periksa isian berikut:</p>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        <template x-for="(msg, i) in errorList" :key="i">
+                            <li x-text="msg"></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+
+            <!-- TAB 1: COUPLE & MUSIC -->
+            <div x-show="tab === 'couple'" class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-bold text-base">Data Kedua Mempelai &amp; Audio Latar</h2>
+                        <p class="text-xs text-[#6A7686]">Auto-save aktif setiap 30 detik bila ada perubahan.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-semibold">Nama Lengkap Pria <span class="text-[#ED6B60]">*</span></label>
+                        <input type="text" x-model="couple.groom_name" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-semibold">Nama Panggilan Pria</label>
+                        <input type="text" x-model="couple.groom_nickname" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+                    <div class="md:col-span-2 space-y-1.5">
+                        <label class="block text-xs font-semibold">Nama Orang Tua Pria</label>
+                        <input type="text" x-model="couple.groom_parents" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+
+                    <div class="space-y-1.5 pt-2 border-t border-[#F3F4F3]">
+                        <label class="block text-xs font-semibold">Nama Lengkap Wanita <span class="text-[#ED6B60]">*</span></label>
+                        <input type="text" x-model="couple.bride_name" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+                    <div class="space-y-1.5 pt-2 border-t border-[#F3F4F3]">
+                        <label class="block text-xs font-semibold">Nama Panggilan Wanita</label>
+                        <input type="text" x-model="couple.bride_nickname" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+                    <div class="md:col-span-2 space-y-1.5">
+                        <label class="block text-xs font-semibold">Nama Orang Tua Wanita</label>
+                        <input type="text" x-model="couple.bride_parents" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold">Kutipan / Pengantar Pembuka</label>
+                    <textarea rows="3" x-model="couple.couple_story_intro" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold">Link Undangan (Slug)</label>
+                    {% if can_custom_slug %}
+                        <input type="text" x-model="couple.slug" @input="markDirty()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                    {% else %}
+                        <input type="text" value="{{ invitation.slug }}" disabled class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#6A7686]">
+                        <p class="text-[11px] text-[#6A7686]">Custom URL slug tersedia untuk paket Basic ke atas.</p>
+                    {% endif %}
+                </div>
+
+                <div class="rounded-2xl bg-[#EFF2F7] p-4 space-y-3">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" x-model="couple.music_enabled" @change="markDirty()" class="custom-checkbox">
+                        <div>
+                            <p class="text-xs font-bold text-[#080C1A]">Aktifkan Musik Latar Undangan</p>
+                            <p class="text-[11px] text-[#6A7686]">Audio diputar otomatis saat tamu menekan tombol Buka Undangan.</p>
+                        </div>
+                    </label>
+
+                    <div x-show="couple.music_enabled" class="space-y-2 pt-1">
+                        <label class="block text-xs font-semibold">Sumber Audio (Preset atau URL HTTPS)</label>
+                        <select x-model="couple.music_url" @change="markDirty()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                            {% for preset in music_presets %}
+                                <option value="{{ preset.0 }}">{{ preset.1 }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" x-model="couple.music_url" @input="markDirty()" placeholder="audio/romantic-piano.wav atau https://..." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button" @click="saveCouple(false)" :disabled="saving" class="px-5 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">
+                        <span x-text="saving ? 'Menyimpan...' : 'Simpan Data Mempelai'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: EVENTS & GOOGLE MAPS -->
+            <div x-show="tab === 'events'" x-cloak class="space-y-4">
+                {% for ev in [('akad', 'Akad Nikah'), ('resepsi', 'Resepsi Pernikahan')] %}
+                    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-bold text-base">{{ ev.1 }}</h2>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                                <input type="checkbox" x-model="events.{{ ev.0 }}.is_active" class="custom-checkbox">
+                                <span>Aktifkan Sesi Ini</span>
+                            </label>
+                        </div>
+
+                        <div x-show="events.{{ ev.0 }}.is_active" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="block text-xs font-semibold">Judul Acara</label>
+                                <input type="text" x-model="events.{{ ev.0 }}.title" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-semibold">Tanggal Acara</label>
+                                <input type="date" x-model="events.{{ ev.0 }}.event_date" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-semibold">Mulai (WIB)</label>
+                                    <input type="time" x-model="events.{{ ev.0 }}.start_time" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-semibold">Selesai (Opsional)</label>
+                                    <input type="time" x-model="events.{{ ev.0 }}.end_time" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                                </div>
+                            </div>
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="block text-xs font-semibold">Nama Lokasi / Gedung</label>
+                                <input type="text" x-model="events.{{ ev.0 }}.venue_name" placeholder="Contoh: Masjid Agung Al-Azhar" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]">
+                            </div>
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="block text-xs font-semibold">Alamat Lengkap</label>
+                                <textarea rows="2" x-model="events.{{ ev.0 }}.venue_address" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#165DFF]"></textarea>
+                            </div>
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label class="block text-xs font-semibold">Google Maps (Link Embed, Iframe, atau Koordinat Lat,Lng)</label>
+                                <input type="text" x-model="events.{{ ev.0 }}.maps_embed_url" placeholder="-6.2088, 106.8456 atau https://www.google.com/maps/embed?..." class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#165DFF]">
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+
+                <div class="flex justify-end">
+                    <button type="button" @click="saveEvents()" :disabled="saving" class="px-5 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">
+                        Simpan Jadwal Acara
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 3: LOVE STORIES -->
+            <div x-show="tab === 'story'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-bold text-base">Timeline Kisah Cinta (1–10 Entri)</h2>
+                        <p class="text-xs text-[#6A7686]">Ceritakan perjalanan spesial Anda berdua kepada para tamu.</p>
+                    </div>
+                    <button type="button" @click="addStory()" x-show="stories.length < 10" class="px-3.5 py-2 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold cursor-pointer">
+                        + Tambah Momen
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <template x-for="(entry, idx) in stories" :key="idx">
+                        <div class="rounded-2xl border border-[#F3F4F3] bg-[#EFF2F7]/40 p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#165DFF]" x-text="'Momen #' + (idx + 1)"></span>
+                                <button type="button" x-show="stories.length > 1" @click="stories.splice(idx, 1)" class="text-xs font-semibold text-[#ED6B60] cursor-pointer">Hapus</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Judul Momen</label>
+                                    <input type="text" x-model="entry.title" placeholder="Pertama Bertemu" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Tanggal Momen</label>
+                                    <input type="date" x-model="entry.story_date" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold">Kisah Singkat</label>
+                                <textarea rows="2" x-model="entry.description" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none"></textarea>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button" @click="saveStories()" :disabled="saving" class="px-5 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold cursor-pointer">
+                        Simpan Kisah Cinta
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 4: DIGITAL GIFT -->
+            <div x-show="tab === 'gift'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-bold text-base">Amplop Digital (Bank &amp; E-Wallet)</h2>
+                        <p class="text-xs text-[#6A7686]">Maksimal 10 rekening. Kosongkan daftar bila tidak ingin menampilkan hadiah digital.</p>
+                    </div>
+                    <button type="button" @click="addGift()" x-show="gifts.length < 10" class="px-3.5 py-2 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold cursor-pointer">
+                        + Tambah Rekening
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <template x-for="(acct, idx) in gifts" :key="idx">
+                        <div class="rounded-2xl border border-[#F3F4F3] bg-[#EFF2F7]/40 p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#165DFF]" x-text="'Rekening #' + (idx + 1)"></span>
+                                <button type="button" @click="gifts.splice(idx, 1)" class="text-xs font-semibold text-[#ED6B60] cursor-pointer">Hapus</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Tipe</label>
+                                    <select x-model="acct.type" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                        <option value="bank">Transfer Bank</option>
+                                        <option value="ewallet">Dompet Digital (E-Wallet)</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Nama Bank / Penyedia</label>
+                                    <input type="text" x-model="acct.provider" list="gift-providers-list" placeholder="Bank BCA / GoPay / DANA" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Nomor Rekening / HP</label>
+                                    <input type="text" x-model="acct.account_number" placeholder="1234567890" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold">Atas Nama</label>
+                                    <input type="text" x-model="acct.account_name" placeholder="Dina Lestari" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <datalist id="gift-providers-list">
+                    {% for b in bank_providers %}<option value="{{ b }}">{% endfor %}
+                    {% for e in ewallet_providers %}<option value="{{ e }}">{% endfor %}
+                </datalist>
+
+                <div class="flex justify-end">
+                    <button type="button" @click="saveGifts()" :disabled="saving" class="px-5 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold cursor-pointer">
+                        Simpan Amplop Digital
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 5: GALLERY PHOTOS -->
+            <div x-show="tab === 'gallery'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="font-bold text-base">Galeri Foto Pre-Wedding (WebP Otomatis &le; 1MB)</h2>
+                        <p class="text-xs text-[#6A7686]">
+                            Kuota paket <strong x-text="galleryQuota.tier_name"></strong>:
+                            <strong x-text="galleryQuota.is_unlimited ? (galleryQuota.used + ' / Unlimited') : (galleryQuota.used + ' / ' + galleryQuota.limit + ' foto')"></strong>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border-2 border-dashed border-slate-200 p-5 text-center space-y-3 bg-[#EFF2F7]/50">
+                    <input type="file" x-ref="galleryFiles" multiple accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-[#6A7686] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#165DFF] file:text-white hover:file:bg-[#0E4BD9]">
+                    <p class="text-[11px] text-[#6A7686]">Mendukung JPEG, PNG, atau WebP (maks. 5 MB per file mentah, dikompres otomatis ke WebP).</p>
+                    <button type="button" @click="uploadGallery()" :disabled="uploading" class="px-5 py-2 rounded-xl bg-[#080C1A] text-white text-xs font-bold cursor-pointer">
+                        <span x-text="uploading ? 'Mengoptimasi & Mengunggah...' : 'Unggah Foto Terpilih'"></span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-show="photos.length > 0">
+                    <template x-for="(photo, idx) in photos" :key="photo.id">
+                        <div class="rounded-2xl border border-[#F3F4F3] overflow-hidden bg-white shadow-xs flex flex-col">
+                            <img :src="photo.url" class="aspect-[4/3] w-full object-cover bg-slate-100" alt="Gallery photo">
+                            <div class="p-3 space-y-2">
+                                <input type="text" x-model="photo.caption" placeholder="Tambahkan keterangan foto..." class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" x-show="idx > 0" @click="movePhoto(idx, -1)" class="px-2 py-1 rounded bg-[#EFF2F7] text-[11px] font-bold cursor-pointer">&uarr;</button>
+                                        <button type="button" x-show="idx < photos.length - 1" @click="movePhoto(idx, 1)" class="px-2 py-1 rounded bg-[#EFF2F7] text-[11px] font-bold cursor-pointer">&darr;</button>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" @click="saveCaption(photo)" class="px-2.5 py-1 rounded-lg bg-[#165DFF]/10 text-[#165DFF] text-[11px] font-bold cursor-pointer">Simpan Caption</button>
+                                        <button type="button" @click="deletePhoto(photo.id)" class="px-2.5 py-1 rounded-lg bg-[#ED6B60]/10 text-[#ED6B60] text-[11px] font-bold cursor-pointer">Hapus</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- TAB 6: PUBLISH & SHARE -->
+            <div x-show="tab === 'publish'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div>
+                    <h2 class="font-bold text-base">Publikasi &amp; Bagikan Undangan</h2>
+                    <p class="text-xs text-[#6A7686]">Atur status publikasi undangan dan siapkan tautan khusus untuk setiap nama tamu.</p>
+                </div>
+
+                {% if hints|length > 0 %}
+                    <div class="rounded-2xl bg-[#FED71F]/20 border border-[#FED71F] p-4 space-y-1.5 text-xs text-[#7A5900]">
+                        <p class="font-bold">Catatan Kelengkapan (Opsional):</p>
+                        {% for h in hints %}
+                            <p>&bull; {{ h }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="flex flex-wrap items-center gap-3">
+                    {% if invitation.status != "published" %}
+                        <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/publish') }}">
+                            {{ csrf_field() }}
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-[#30B22D] hover:bg-green-700 text-white text-xs font-bold cursor-pointer">
+                                Publikasikan Undangan Sekarang
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/unpublish') }}">
+                            {{ csrf_field() }}
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#FED71F] text-[#080C1A] text-xs font-bold cursor-pointer">
+                                Tarik Kembali ke Draft
+                            </button>
+                        </form>
+                        <a :href="publicUrl" target="_blank" class="px-5 py-2.5 rounded-xl bg-[#165DFF] text-white text-xs font-bold">
+                            Buka Halaman Publik
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="rounded-2xl bg-[#EFF2F7] p-4 space-y-3" x-data="{ guestName: '', copiedGuest: false }">
+                    <label class="block text-xs font-bold text-[#080C1A]">Generator Tautan Nama Tamu (`?to=`)</label>
+                    <input type="text" x-model="guestName" placeholder="Contoh: Bapak Budi Santoso" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none">
+                    <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                        <span class="truncate text-[#165DFF] font-mono" x-text="guestName.trim() ? (publicUrl + '?to=' + encodeURIComponent(guestName.trim())) : publicUrl"></span>
+                        <button
+                            type="button"
+                            @click="const u = guestName.trim() ? (publicUrl + '?to=' + encodeURIComponent(guestName.trim())) : publicUrl; window.copyToClipboard(u).then(() => { copiedGuest = true; setTimeout(() => copiedGuest = false, 2000); });"
+                            class="shrink-0 px-3 py-1 rounded-lg bg-[#080C1A] text-white text-[11px] font-bold cursor-pointer"
+                            x-text="copiedGuest ? 'Tersalin!' : 'Salin Link'"
+                        ></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Sticky Live Preview -->
+        <div class="hidden xl:block sticky top-24 bg-white rounded-3xl border border-[#F3F4F3] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="size-3 rounded-full" style="background-color: {{ theme_config.primaryColor }};"></span>
+                    <p class="text-xs font-bold text-[#080C1A]">Pratinjau Langsung</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+                    <button type="button" @click="previewMode = 'mobile'" :class="previewMode === 'mobile' ? 'bg-[#165DFF] text-white' : 'bg-[#EFF2F7] text-[#6A7686]'" class="px-2.5 py-1 rounded-lg cursor-pointer">Mobile</button>
+                    <button type="button" @click="previewMode = 'desktop'" :class="previewMode === 'desktop' ? 'bg-[#165DFF] text-white' : 'bg-[#EFF2F7] text-[#6A7686]'" class="px-2.5 py-1 rounded-lg cursor-pointer">Full</button>
+                    <button type="button" @click="refreshPreview()" class="px-2.5 py-1 rounded-lg bg-[#EFF2F7] text-[#080C1A] cursor-pointer">Muat Ulang</button>
+                </div>
+            </div>
+
+            <div class="bg-[#080C1A]/5 rounded-2xl p-2 flex justify-center overflow-hidden">
+                <iframe
+                    x-ref="previewFrame"
+                    :src="previewUrl"
+                    :class="previewMode === 'mobile' ? 'w-[375px]' : 'w-full'"
+                    class="h-[680px] rounded-xl border border-slate-200 bg-white transition-all"
+                ></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Live Preview Drawer -->
+    <div x-show="mobilePreviewOpen" x-cloak class="fixed inset-0 z-50 bg-[#080C1A]/75 flex items-center justify-center p-4 xl:hidden">
+        <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-3 border-b border-[#F3F4F3] flex items-center justify-between">
+                <span class="text-xs font-bold">Live Preview Undangan</span>
+                <button type="button" @click="mobilePreviewOpen = false" class="px-3 py-1 rounded-lg bg-[#EFF2F7] text-xs font-bold cursor-pointer">Tutup</button>
+            </div>
+            <iframe :src="previewUrl" class="w-full h-[75vh] border-0"></iframe>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('invitationEditor', () => ({
+        tab: {{ active_tab|js }},
+        previewMode: 'mobile',
+        mobilePreviewOpen: false,
+        previewSeed: Date.now(),
+        saving: false,
+        uploading: false,
+        dirty: false,
+        autosaveStatus: {{ (last_autosaved_label|default(''))|js }} ? 'Tersimpan: ' + {{ (last_autosaved_label|default(''))|js }} : '',
+        feedbackMsg: '',
+        errorList: [],
+        publicUrl: {{ public_url|js }},
+        couple: {
+            groom_name: {{ invitation.groom_name|js }},
+            groom_nickname: {{ (invitation.groom_nickname|default(''))|js }},
+            groom_parents: {{ (invitation.groom_parents|default(''))|js }},
+            bride_name: {{ invitation.bride_name|js }},
+            bride_nickname: {{ (invitation.bride_nickname|default(''))|js }},
+            bride_parents: {{ (invitation.bride_parents|default(''))|js }},
+            couple_story_intro: {{ (invitation.couple_story_intro|default(''))|js }},
+            slug: {{ invitation.slug|js }},
+            music_enabled: {{ invitation.music_enabled|js }},
+            music_url: {{ (invitation.music_url|default('audio/romantic-piano.wav'))|js }},
+        },
+        events: {{ events_state|js }},
+        stories: {{ love_stories|js }},
+        gifts: {{ gift_accounts|js }},
+        photos: {{ gallery_photos|js }},
+        galleryQuota: {{ gallery_quota|js }},
+        get previewUrl() {
+            return '{{ url("/invitations/" ~ invitation.id ~ "/render") }}?v=' + this.previewSeed;
+        },
+        init() {
+            setInterval(() => {
+                if (this.dirty && this.tab === 'couple' && !this.saving) {
+                    this.saveCouple(true);
+                }
+            }, 30000);
+        },
+        markDirty() {
+            this.dirty = true;
+            this.autosaveStatus = 'Belum tersimpan...';
+        },
+        refreshPreview() {
+            this.previewSeed = Date.now();
+        },
+        csrf() {
+            return document.querySelector('meta[name="csrf-token"]').content;
+        },
+        applyErrors(data) {
+            this.feedbackMsg = '';
+            if (data && data.errors) {
+                this.errorList = Object.values(data.errors).flat();
+            } else if (data && data.message) {
+                this.errorList = [data.message];
+            } else {
+                this.errorList = ['Terjadi kesalahan validasi.'];
+            }
+        },
+        async postJson(url, method, bodyObj) {
+            this.errorList = [];
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': this.csrf()
+                },
+                body: JSON.stringify(bodyObj)
+            });
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, data };
+        },
+        async saveCouple(isAuto) {
+            this.saving = true;
+            const endpoint = isAuto ? '{{ url("/invitations/" ~ invitation.id ~ "/autosave") }}' : '{{ url("/invitations/" ~ invitation.id ~ "/couple") }}';
+            const { ok, data } = await this.postJson(endpoint, 'PATCH', this.couple);
+            this.saving = false;
+            if (!ok) {
+                this.applyErrors(data);
+                return;
+            }
+            this.dirty = false;
+            if (data.public_url) this.publicUrl = data.public_url;
+            if (data.slug) this.couple.slug = data.slug;
+            this.autosaveStatus = 'Tersimpan: ' + (data.last_autosaved_label || 'Baru saja');
+            if (!isAuto) this.feedbackMsg = 'Data mempelai & musik latar tersimpan.';
+            this.refreshPreview();
+        },
+        async saveEvents() {
+            this.saving = true;
+            const { ok, data } = await this.postJson('{{ url("/invitations/" ~ invitation.id ~ "/events") }}', 'PATCH', this.events);
+            this.saving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            this.feedbackMsg = 'Jadwal acara Akad & Resepsi berhasil disimpan.';
+            this.refreshPreview();
+        },
+        addStory() {
+            this.stories.push({ title: '', story_date: '', description: '', sort_order: this.stories.length });
+        },
+        async saveStories() {
+            this.saving = true;
+            const { ok, data } = await this.postJson('{{ url("/invitations/" ~ invitation.id ~ "/love-stories") }}', 'PATCH', { entries: this.stories });
+            this.saving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            this.feedbackMsg = 'Timeline Kisah Cinta berhasil disimpan.';
+            this.refreshPreview();
+        },
+        addGift() {
+            this.gifts.push({ type: 'bank', provider: 'Bank BCA', account_number: '', account_name: '' });
+        },
+        async saveGifts() {
+            this.saving = true;
+            const { ok, data } = await this.postJson('{{ url("/invitations/" ~ invitation.id ~ "/gifts") }}', 'PATCH', { accounts: this.gifts });
+            this.saving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            if (Array.isArray(data.accounts)) this.gifts = data.accounts;
+            this.feedbackMsg = 'Daftar rekening amplop digital berhasil disimpan.';
+            this.refreshPreview();
+        },
+        async uploadGallery() {
+            const input = this.$refs.galleryFiles;
+            if (!input || !input.files.length) return;
+            this.errorList = [];
+            this.uploading = true;
+            const fd = new FormData();
+            for (const f of input.files) fd.append('photos[]', f);
+            const res = await fetch('{{ url("/invitations/" ~ invitation.id ~ "/gallery") }}', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() },
+                body: fd
+            });
+            const data = await res.json().catch(() => ({}));
+            this.uploading = false;
+            if (!res.ok) { this.applyErrors(data); return; }
+            this.photos = data.photos || [];
+            if (data.quota) this.galleryQuota = data.quota;
+            input.value = '';
+            this.feedbackMsg = 'Foto galeri berhasil dikonversi ke WebP dan disimpan.';
+            this.refreshPreview();
+        },
+        async movePhoto(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= this.photos.length) return;
+            const swapped = [...this.photos];
+            const [item] = swapped.splice(idx, 1);
+            swapped.splice(target, 0, item);
+            this.photos = swapped;
+            const ordered_ids = this.photos.map(p => p.id);
+            const { ok, data } = await this.postJson('{{ url("/invitations/" ~ invitation.id ~ "/gallery/reorder") }}', 'PATCH', { ordered_ids });
+            if (ok) this.refreshPreview();
+            else this.applyErrors(data);
+        },
+        async saveCaption(photo) {
+            const url = '{{ url("/invitations/" ~ invitation.id ~ "/gallery") }}/' + photo.id + '/caption';
+            const { ok, data } = await this.postJson(url, 'PATCH', { caption: photo.caption || '' });
+            if (ok) { this.feedbackMsg = 'Keterangan foto diperbarui.'; this.refreshPreview(); }
+            else this.applyErrors(data);
+        },
+        async deletePhoto(photoId) {
+            if (!confirm('Hapus foto ini dari galeri?')) return;
+            const url = '{{ url("/invitations/" ~ invitation.id ~ "/gallery") }}/' + photoId;
+            const res = await fetch(url, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { this.applyErrors(data); return; }
+            this.photos = this.photos.filter(p => p.id !== photoId);
+            if (data.quota) this.galleryQuota = data.quota;
+            this.feedbackMsg = 'Foto berhasil dihapus.';
+            this.refreshPreview();
+        }
+    }));
+});
+</script>
+{% endblock %}

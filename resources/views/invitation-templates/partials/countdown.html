@@ -1,0 +1,49 @@
+{% set cd = data.countdown %}
+{% if cd and cd.status != "unscheduled" %}
+    <section
+        x-data="invitationCountdown({{ (cd.target_iso|default(''))|js }}, {{ cd.status|js }})"
+        data-countdown-status="{{ cd.status }}"
+        {% if cd.status == "upcoming" and cd.target_iso %}data-countdown-target="{{ cd.target_iso }}"{% endif %}
+        class="rounded-2xl p-5 text-center border space-y-3"
+        style="background-color: var(--inv-secondary); border-color: var(--inv-accent);"
+    >
+        {% if cd.status == "finished" %}
+            <p class="text-[11px] font-bold uppercase tracking-[0.2em]" style="color: var(--inv-primary);">Status Acara</p>
+            <p class="inv-heading text-xl font-bold" style="color: var(--inv-primary);">Acara telah selesai</p>
+            <p class="text-xs text-slate-600">Terima kasih atas doa restu dan kehadiran Anda di hari bahagia kami.</p>
+        {% else %}
+            <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-[0.2em]" style="color: var(--inv-primary);">
+                    <span x-show="status === 'upcoming'">{{ cd.label }}</span>
+                    <span x-show="status === 'finished'" x-cloak>Status Acara</span>
+                </p>
+                {% if cd.target_date_label %}
+                    <p class="text-xs text-slate-600" x-show="status === 'upcoming'">{{ cd.target_date_label }}</p>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 pt-1" x-show="status === 'upcoming'">
+                <div class="rounded-xl bg-white/95 border py-2.5 px-1 shadow-sm" style="border-color: var(--inv-accent);">
+                    <p class="inv-heading text-xl sm:text-2xl font-bold leading-none" style="color: var(--inv-primary);" x-text="days">{{ ('0' ~ cd.days)[-2:] if cd.days < 10 else cd.days }}</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">Hari</p>
+                </div>
+                <div class="rounded-xl bg-white/95 border py-2.5 px-1 shadow-sm" style="border-color: var(--inv-accent);">
+                    <p class="inv-heading text-xl sm:text-2xl font-bold leading-none" style="color: var(--inv-primary);" x-text="hours">{{ ('0' ~ cd.hours)[-2:] if cd.hours < 10 else cd.hours }}</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">Jam</p>
+                </div>
+                <div class="rounded-xl bg-white/95 border py-2.5 px-1 shadow-sm" style="border-color: var(--inv-accent);">
+                    <p class="inv-heading text-xl sm:text-2xl font-bold leading-none" style="color: var(--inv-primary);" x-text="minutes">{{ ('0' ~ cd.minutes)[-2:] if cd.minutes < 10 else cd.minutes }}</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">Menit</p>
+                </div>
+                <div class="rounded-xl bg-white/95 border py-2.5 px-1 shadow-sm" style="border-color: var(--inv-accent);">
+                    <p class="inv-heading text-xl sm:text-2xl font-bold leading-none" style="color: var(--inv-primary);" x-text="seconds">{{ ('0' ~ cd.seconds)[-2:] if cd.seconds < 10 else cd.seconds }}</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">Detik</p>
+                </div>
+            </div>
+
+            <div class="pt-1" x-show="status === 'finished'" x-cloak>
+                <p class="inv-heading text-xl font-bold" style="color: var(--inv-primary);">Acara telah selesai</p>
+            </div>
+        {% endif %}
+    </section>
+{% endif %}

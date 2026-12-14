@@ -1,0 +1,55 @@
+{% if data.gallery|length > 0 %}
+    <section class="space-y-4" x-data="{ openUrl: '', openCaption: '', open: false }">
+        <div class="text-center space-y-1">
+            <h3 class="inv-heading text-xl font-bold" style="color: var(--inv-primary);">Galeri Foto</h3>
+            <p class="text-xs text-slate-500">Momen bahagia kami berdua</p>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+            {% for photo in data.gallery %}
+                {% set is_hero = loop.index0 == 0 and (data.gallery|length is odd) %}
+                <button
+                    type="button"
+                    @click="openUrl = {{ photo.url|js }}; openCaption = {{ (photo.caption|default(''))|js }}; open = true"
+                    class="{{ 'col-span-2 md:col-span-1 aspect-[16/10] md:aspect-square' if is_hero else 'aspect-square' }} group relative rounded-2xl overflow-hidden border bg-slate-100 cursor-pointer block text-left shadow-sm"
+                    style="border-color: var(--inv-accent);"
+                >
+                    <img
+                        src="{{ photo.url }}"
+                        alt="{{ photo.caption|default('Foto Galeri #' ~ loop.index) }}"
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    {% if photo.caption %}
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-2.5">
+                            <p class="text-[11px] font-medium text-white line-clamp-2">{{ photo.caption }}</p>
+                        </div>
+                    {% endif %}
+                </button>
+            {% endfor %}
+        </div>
+
+        <!-- Lightbox -->
+        <div
+            x-show="open"
+            x-cloak
+            @click.self="open = false"
+            class="fixed inset-0 bg-black/85 z-[120] flex items-center justify-center p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="relative max-w-lg w-full space-y-3 text-center">
+                <button
+                    type="button"
+                    @click="open = false"
+                    class="ml-auto size-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+                <img :src="openUrl" :alt="openCaption || 'Foto Galeri'" class="w-full max-h-[75vh] object-contain rounded-2xl shadow-2xl mx-auto">
+                <p x-text="openCaption" class="text-xs text-white/90 px-2"></p>
+            </div>
+        </div>
+    </section>
+{% endif %}

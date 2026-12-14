@@ -1,21 +1,37 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-:root {
-    --font-sans: 'Lexend Deca', sans-serif;
+@source '../views';
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+@source not '../../templates';
+@source not '../../6oghmsfj-master-project';
+
+@theme {
+    --font-sans:
+        'Lexend Deca', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --color-primary: #165dff;
+    --color-primary-hover: #0e4bd9;
+    --color-foreground: #080c1a;
+    --color-secondary: #6a7686;
+    --color-border: #f3f4f3;
+    --color-muted: #eff2f7;
+    --color-card-grey: #f1f3f6;
+    --color-success: #30b22d;
+    --color-error: #ed6b60;
+    --color-warning: #fed71f;
 }
 
-/* Custom checkbox styling matching sign-in template */
 .custom-checkbox {
     appearance: none;
     background-color: #fff;
     margin: 0;
-    font: inherit;
-    color: currentColor;
     width: 1.15em;
     height: 1.15em;
-    border: 1px solid #D1D5DB;
+    border: 1px solid #d1d5db;
     border-radius: 0.35em;
     display: grid;
     place-content: center;
@@ -24,20 +40,19 @@
 }
 
 .custom-checkbox::before {
-    content: "";
+    content: '';
     width: 0.65em;
     height: 0.65em;
     transform: scale(0);
     transition: 120ms transform ease-in-out;
-    box-shadow: inset 1em 1em white;
     background-color: white;
     transform-origin: center;
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
 }
 
 .custom-checkbox:checked {
-    background-color: #165DFF;
-    border-color: #165DFF;
+    background-color: #165dff;
+    border-color: #165dff;
 }
 
 .custom-checkbox:checked::before {
@@ -51,4 +66,8 @@
 .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+}
+
+[x-cloak] {
+    display: none !important;
 }

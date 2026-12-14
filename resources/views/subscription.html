@@ -1,0 +1,143 @@
+{% extends "layouts.app" %}
+
+{% block title %}Paket Langganan{% endblock %}
+
+{% block head %}
+{% if midtrans_is_configured %}
+    <script src="{{ midtrans_snap_js_url }}" data-client-key="{{ midtrans_client_key }}"></script>
+{% endif %}
+{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Paket Langganan</h1>
+{% endblock %}
+
+{% block content %}
+<div x-data="{
+    loadingTierId: null,
+    errorMsg: '',
+    async startCheckout(tierId) {
+        this.loadingTierId = tierId;
+        this.errorMsg = '';
+        try {
+            const res = await fetch('{{ url('/subscription/checkout') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                },
+                body: JSON.stringify({ tier_id: tierId })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                this.errorMsg = data.message || 'Gagal memulai pembayaran.';
+                this.loadingTierId = null;
+                return;
+            }
+            if (window.snap && data.snap_token) {
+                window.snap.pay(data.snap_token, {
+                    onSuccess: () => { window.location.href = data.redirect_url || '{{ url('/transactions') }}'; },
+                    onPending: () => { window.location.href = data.redirect_url || '{{ url('/transactions') }}'; },
+                    onError: () => { this.errorMsg = 'Pembayaran gagal diproses.'; this.loadingTierId = null; },
+                    onClose: () => { this.loadingTierId = null; }
+                });
+            } else {
+                window.location.href = data.redirect_url || '{{ url('/transactions') }}';
+            }
+        } catch (err) {
+            this.errorMsg = 'Terjadi gangguan koneksi saat menghubungi server.';
+            this.loadingTierId = null;
+        }
+    }
+}" class="space-y-6">
+
+    {% if order_notice %}
+        <div class="rounded-2xl bg-[#165DFF]/10 border border-[#165DFF]/30 px-4 py-3 text-xs sm:text-sm text-[#165DFF] font-medium">
+            Status pembayaran untuk pesanan <strong>{{ order_notice }}</strong> dapat dipantau melalui halaman <a href="{{ url('/transactions') }}" class="underline font-bold">Riwayat Transaksi</a>.
+        </div>
+    {% endif %}
+
+    <template x-if="errorMsg">
+        <div class="rounded-2xl bg-[#ED6B60]/10 border border-[#ED6B60]/30 px-4 py-3 text-xs sm:text-sm text-[#C0392B] font-medium" x-text="errorMsg"></div>
+    </template>
+
+    <!-- Current Tier Banner -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[#6A7686]">Paket Anda Saat Ini</p>
+            <div class="flex items-center gap-3">
+                <h2 class="text-2xl font-extrabold text-[#080C1A]">{{ quota.tier.name }}</h2>
+                <span class="px-3 py-1 rounded-full bg-[#30B22D]/15 text-[#228B22] text-xs font-bold">{{ quota.formatted_price }}</span>
+            </div>
+            <p class="text-xs text-[#6A7686]">
+                Pemakaian kuota: <strong>{{ quota.used }}</strong> dari <strong>{{ 'Unlimited' if quota.is_unlimited else quota.limit }}</strong> undangan aktif
+                {% if quota.expires_label %} &bull; Berlaku hingga {{ quota.expires_label }}{% endif %}
+            </p>
+        </div>
+
+        <a href="{{ url('/transactions') }}" class="px-4 py-2.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A] text-center">
+            Lihat Riwayat Pembayaran
+        </a>
+    </div>
+
+    {% if not midtrans_is_configured %}
+        <div class="rounded-2xl bg-[#FED71F]/20 border border-[#FED71F] px-4 py-3 text-xs text-[#7A5900]">
+            Gateway Midtrans Sandbox belum dikonfigurasi pada environment server (`MIDTRANS_CLIENT_KEY` &amp; `MIDTRANS_SERVER_KEY`). Hubungi administrator untuk mengaktifkan checkout otomatis.
+        </div>
+    {% endif %}
+
+    <!-- Plans Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {% for plan in plans %}
+            <div class="bg-white rounded-3xl border p-6 flex flex-col justify-between gap-6 {{ 'border-[#165DFF] ring-2 ring-[#165DFF]/15' if plan.is_current else 'border-[#F3F4F3]' }}">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-lg text-[#080C1A]">{{ plan.name }}</h3>
+                        {% if plan.is_current %}
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#165DFF] text-white text-[10px] font-bold">Aktif</span>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <span class="text-2xl font-extrabold text-[#080C1A]">{{ plan.formatted_price }}</span>
+                        {% if plan.price_monthly > 0 %}
+                            <span class="text-xs text-[#6A7686]"> / bulan</span>
+                        {% endif %}
+                    </div>
+
+                    <ul class="space-y-2 text-xs text-[#6A7686]">
+                        <li>• {{ 'Unlimited' if plan.max_active_invitations == -1 else plan.max_active_invitations }} undangan aktif</li>
+                        <li>• {{ 'Unlimited' if plan.max_gallery_photos == -1 else plan.max_gallery_photos }} foto galeri per undangan</li>
+                        <li>• Custom URL slug: <strong class="text-[#080C1A]">{{ 'Ya' if plan.custom_slug else 'Otomatis' }}</strong></li>
+                        <li>• Hapus watermark: <strong class="text-[#080C1A]">{{ 'Ya' if plan.remove_watermark else 'Tidak' }}</strong></li>
+                        <li>• Template Premium: <strong class="text-[#080C1A]">{{ 'Terbuka' if plan.slug != 'free' else 'Terkunci' }}</strong></li>
+                    </ul>
+                </div>
+
+                {% if plan.price_monthly == 0 %}
+                    <button type="button" disabled class="w-full py-2.5 rounded-xl bg-[#EFF2F7] text-xs font-bold text-[#6A7686] cursor-not-allowed">
+                        {{ 'Paket Saat Ini' if plan.is_current else 'Paket Bawaan' }}
+                    </button>
+                {% elif plan.can_checkout %}
+                    <button
+                        type="button"
+                        @click="startCheckout({{ plan.id }})"
+                        :disabled="loadingTierId === {{ plan.id }}"
+                        class="w-full py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                        <span x-show="loadingTierId !== {{ plan.id }}">
+                            {{ 'Perpanjang Paket' if plan.is_current else 'Pilih Paket ' ~ plan.name }}
+                        </span>
+                        <span x-show="loadingTierId === {{ plan.id }}" x-cloak>Memproses...</span>
+                    </button>
+                {% else %}
+                    <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-100 text-xs font-semibold text-[#6A7686] cursor-not-allowed">
+                        Midtrans Belum Aktif
+                    </button>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

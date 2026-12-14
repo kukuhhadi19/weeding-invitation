@@ -1,0 +1,103 @@
+{% extends "layouts.app" %}
+
+{% block title %}Undangan Saya{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Undangan Saya</h1>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Quota & Header CTA -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+            <p class="text-xs font-semibold text-[#6A7686]">
+                Kuota Undangan Aktif ({{ quota.tier.name }}):
+                <strong class="text-[#080C1A]">{{ quota.used }} / {{ 'Unlimited' if quota.is_unlimited else quota.limit }}</strong>
+            </p>
+            {% if not quota.is_unlimited %}
+                <div class="w-56 h-2 rounded-full bg-[#EFF2F7] overflow-hidden">
+                    <div class="h-full bg-[#165DFF] rounded-full" style="width: {{ quota.usage_percentage }}%;"></div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if quota.limit_reached %}
+            <a href="{{ url('/subscription') }}" class="px-4 py-2.5 rounded-xl bg-[#FED71F] text-[#080C1A] text-xs font-bold text-center">
+                Kuota Penuh &bull; Upgrade Paket
+            </a>
+        {% else %}
+            <a href="{{ url('/invitations/create') }}" class="px-4 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold text-center">
+                + Buat Undangan Baru
+            </a>
+        {% endif %}
+    </div>
+
+    {% if invitations|length == 0 %}
+        <div class="bg-white rounded-3xl border border-[#F3F4F3] p-12 text-center space-y-3">
+            <h2 class="font-bold text-base text-[#080C1A]">Belum Ada Undangan</h2>
+            <p class="text-xs text-[#6A7686] max-w-md mx-auto">Mulai buat draft undangan pernikahan digital pertama Anda dengan memilih tema dari katalog kami.</p>
+            <div class="pt-1">
+                <a href="{{ url('/templates') }}" class="inline-block px-5 py-2.5 rounded-xl bg-[#165DFF] text-white text-xs font-bold">Pilih Template</a>
+            </div>
+        </div>
+    {% else %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {% for inv in invitations %}
+                <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-4 flex flex-col justify-between" x-data="{ copied: false }">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-[11px] font-semibold text-[#6A7686]">{{ inv.category_name }} &bull; {{ inv.template_name }}</p>
+                                <h3 class="font-bold text-lg text-[#080C1A]">{{ inv.bride_name }} &amp; {{ inv.groom_name }}</h3>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if inv.status == 'published' else 'bg-[#FED71F]/25 text-[#7A5900]' }}">
+                                {{ inv.status }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-[#6A7686]">
+                            <span>{{ inv.events_count }} acara aktif</span>
+                            <span>&bull;</span>
+                            <span>{{ inv.gallery_count }} foto galeri</span>
+                            <span>&bull;</span>
+                            <span>/{{ inv.slug }}</span>
+                        </div>
+
+                        {% if inv.status == "published" %}
+                            <div class="rounded-xl bg-[#EFF2F7] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                <a href="{{ inv.public_url }}" target="_blank" class="truncate text-[#165DFF] font-medium hover:underline">{{ inv.public_url }}</a>
+                                <button
+                                    type="button"
+                                    @click="window.copyToClipboard('{{ inv.public_url }}').then(() => { copied = true; setTimeout(() => copied = false, 2000); })"
+                                    class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#080C1A] cursor-pointer"
+                                    x-text="copied ? 'Tersalin!' : 'Salin'"
+                                ></button>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-3 border-t border-[#F3F4F3] flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <a href="{{ url('/invitations/' ~ inv.id ~ '/edit') }}" class="px-3.5 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold">
+                                Buka Editor
+                            </a>
+                            <a href="{{ url('/invitations/' ~ inv.id ~ '/render') }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A]">
+                                Preview
+                            </a>
+                        </div>
+
+                        <form method="POST" action="{{ url('/invitations/' ~ inv.id) }}" onsubmit="return confirm('Hapus undangan ini beserta seluruh foto galerinya?');">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="px-3 py-2 rounded-xl text-xs font-semibold text-[#ED6B60] hover:bg-[#ED6B60]/10 cursor-pointer">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

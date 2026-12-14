@@ -1,0 +1,121 @@
+{% extends "layouts.app" %}
+
+{% block title %}Katalog Template{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Katalog Template Undangan</h1>
+{% endblock %}
+
+{% block content %}
+<div x-data="{ upgradeModalOpen: false, lockedTemplateName: '' }" class="space-y-6">
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ url('/templates') }}?category={{ category_filter|urlencode }}&tier=all&q={{ search_query|urlencode }}" class="px-3.5 py-2 rounded-xl text-xs font-semibold {{ 'bg-[#165DFF] text-white' if tier_filter == 'all' else 'bg-[#EFF2F7] text-[#6A7686]' }}">
+                    Semua ({{ total_count }})
+                </a>
+                <a href="{{ url('/templates') }}?category={{ category_filter|urlencode }}&tier=free&q={{ search_query|urlencode }}" class="px-3.5 py-2 rounded-xl text-xs font-semibold {{ 'bg-[#165DFF] text-white' if tier_filter == 'free' else 'bg-[#EFF2F7] text-[#6A7686]' }}">
+                    Gratis ({{ free_count }})
+                </a>
+                <a href="{{ url('/templates') }}?category={{ category_filter|urlencode }}&tier=premium&q={{ search_query|urlencode }}" class="px-3.5 py-2 rounded-xl text-xs font-semibold {{ 'bg-[#165DFF] text-white' if tier_filter == 'premium' else 'bg-[#EFF2F7] text-[#6A7686]' }}">
+                    Premium ({{ premium_count }})
+                </a>
+            </div>
+
+            <form method="GET" action="{{ url('/templates') }}" class="flex items-center gap-2">
+                <input type="hidden" name="category" value="{{ category_filter }}">
+                <input type="hidden" name="tier" value="{{ tier_filter }}">
+                <input type="search" name="q" value="{{ search_query }}" placeholder="Cari nama tema atau gaya..." class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#165DFF] w-60">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#080C1A] text-white text-xs font-bold cursor-pointer">Cari</button>
+            </form>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-[#F3F4F3]">
+            <a href="{{ url('/templates') }}?category=all&tier={{ tier_filter|urlencode }}&q={{ search_query|urlencode }}" class="px-3 py-1.5 rounded-full text-xs font-medium {{ 'bg-[#080C1A] text-white' if category_filter == 'all' else 'bg-[#EFF2F7] text-[#6A7686]' }}">
+                Semua Kategori
+            </a>
+            {% for cat in categories %}
+                <a href="{{ url('/templates') }}?category={{ cat.slug }}&tier={{ tier_filter|urlencode }}&q={{ search_query|urlencode }}" class="px-3 py-1.5 rounded-full text-xs font-medium {{ 'bg-[#080C1A] text-white' if category_filter == cat.slug or category_filter == (cat.id|string) else 'bg-[#EFF2F7] text-[#6A7686]' }}">
+                    {{ cat.name }} ({{ cat.templates_count }})
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Templates Grid -->
+    {% if templates|length == 0 %}
+        <div class="bg-white rounded-3xl border border-[#F3F4F3] p-12 text-center space-y-2">
+            <p class="font-bold text-sm text-[#080C1A]">Tidak ada template yang cocok dengan pencarian Anda</p>
+            <p class="text-xs text-[#6A7686]">Coba ubah filter kategori atau kata kunci pencarian.</p>
+            <a href="{{ url('/templates') }}" class="inline-block mt-2 px-4 py-2 rounded-xl bg-[#165DFF] text-white text-xs font-bold">Reset Filter</a>
+        </div>
+    {% else %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for tpl in templates %}
+                <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden shadow-xs flex flex-col">
+                    <div class="aspect-[4/3] relative flex items-center justify-center p-6 text-center" style="background-color: {{ tpl.theme_config.secondaryColor }};">
+                        {% if tpl.thumbnail_url %}
+                            <img src="{{ tpl.thumbnail_url }}" alt="{{ tpl.name }}" class="absolute inset-0 w-full h-full object-cover">
+                        {% else %}
+                            <div class="space-y-1.5">
+                                <span class="text-[11px] font-bold uppercase tracking-[0.2em]" style="color: {{ tpl.theme_config.primaryColor }};">{{ tpl.category_name }}</span>
+                                <p class="text-xl font-bold" style="color: {{ tpl.theme_config.primaryColor }}; font-family: {{ tpl.theme_config.fontHeading }}, serif;">Dina &amp; Raka</p>
+                                <div class="flex items-center justify-center gap-1.5 pt-2">
+                                    <span class="size-3.5 rounded-full border border-white shadow-xs" style="background-color: {{ tpl.theme_config.primaryColor }};"></span>
+                                    <span class="size-3.5 rounded-full border border-white shadow-xs" style="background-color: {{ tpl.theme_config.accentColor }};"></span>
+                                    <span class="size-3.5 rounded-full border border-white shadow-xs" style="background-color: {{ tpl.theme_config.secondaryColor }};"></span>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold {{ 'bg-[#FED71F] text-[#080C1A]' if tpl.is_premium else 'bg-[#30B22D] text-white' }}">
+                            {{ 'Premium' if tpl.is_premium else 'Gratis' }}
+                        </span>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div>
+                            <p class="text-[11px] font-semibold text-[#6A7686]">{{ tpl.category_name }}</p>
+                            <h3 class="font-bold text-base text-[#080C1A]">{{ tpl.name }}</h3>
+                            <p class="text-[11px] text-[#6A7686] mt-0.5">{{ tpl.theme_config.fontHeading }} &bull; {{ tpl.theme_config.fontBody }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <a href="{{ url('/templates/' ~ tpl.slug ~ '/preview') }}" class="text-center py-2.5 rounded-xl border border-[#F3F4F3] bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A]">
+                                Pratinjau
+                            </a>
+                            {% if tpl.is_locked %}
+                                <button type="button" @click="lockedTemplateName = '{{ tpl.name }}'; upgradeModalOpen = true" class="py-2.5 rounded-xl bg-[#FED71F]/30 hover:bg-[#FED71F]/50 text-[#7A5900] text-xs font-bold cursor-pointer">
+                                    Upgrade Paket
+                                </button>
+                            {% elif quota.limit_reached %}
+                                <a href="{{ url('/subscription') }}" class="text-center py-2.5 rounded-xl bg-[#FED71F]/30 text-[#7A5900] text-xs font-bold">
+                                    Kuota Penuh
+                                </a>
+                            {% else %}
+                                <a href="{{ url('/invitations/create') }}?template={{ tpl.slug }}" class="text-center py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold">
+                                    Gunakan
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Upgrade Modal -->
+    <div x-show="upgradeModalOpen" x-cloak class="fixed inset-0 z-50 bg-[#080C1A]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div @click.outside="upgradeModalOpen = false" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-lg font-bold text-[#080C1A]">Template Premium Terkunci</h3>
+            <p class="text-xs sm:text-sm text-[#6A7686] leading-relaxed">
+                Template <strong class="text-[#080C1A]" x-text="lockedTemplateName"></strong> tersedia eksklusif untuk pelanggan paket Basic, Premium, dan Enterprise. Upgrade sekarang untuk membuka semua template elegan!
+            </p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" @click="upgradeModalOpen = false" class="px-4 py-2 rounded-xl bg-[#EFF2F7] text-xs font-bold text-[#080C1A] cursor-pointer">Tutup</button>
+                <a href="{{ url('/subscription') }}" class="px-4 py-2 rounded-xl bg-[#165DFF] text-white text-xs font-bold">Upgrade Paket Sekarang</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

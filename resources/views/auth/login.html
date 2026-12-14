@@ -1,0 +1,77 @@
+{% extends "layouts.guest" %}
+
+{% block title %}Masuk Akun{% endblock %}
+
+{% block content %}
+<div x-data="{ mode: 'password' }" class="space-y-5">
+    <div>
+        <h1 class="text-xl font-bold text-[#080C1A]">Selamat Datang Kembali</h1>
+        <p class="text-xs text-[#6A7686] mt-1">Masuk ke dasbor untuk mengelola undangan digital Anda.</p>
+    </div>
+
+    <div class="grid grid-cols-2 p-1 rounded-xl bg-[#EFF2F7] text-xs font-semibold">
+        <button type="button" @click="mode = 'password'" :class="mode === 'password' ? 'bg-white text-[#080C1A] shadow-xs' : 'text-[#6A7686]'" class="py-2 rounded-lg transition-all cursor-pointer">
+            Kata Sandi
+        </button>
+        <button type="button" @click="mode = 'magic'" :class="mode === 'magic' ? 'bg-white text-[#080C1A] shadow-xs' : 'text-[#6A7686]'" class="py-2 rounded-lg transition-all cursor-pointer">
+            Magic Link Email
+        </button>
+    </div>
+
+    <!-- Password Login Form -->
+    <form x-show="mode === 'password'" method="POST" action="{{ url('/login') }}" class="space-y-4">
+        {{ csrf_field() }}
+
+        <div class="space-y-1.5">
+            <label for="email" class="block text-xs font-semibold text-[#080C1A]">Alamat Email</label>
+            <input id="email" name="email" type="email" value="{{ old('email', '') }}" required autofocus class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] focus:ring-2 focus:ring-[#165DFF]/20 outline-none">
+            {% if error("email") %}
+                <p class="text-xs text-[#ED6B60] font-medium">{{ error("email") }}</p>
+            {% endif %}
+        </div>
+
+        <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+                <label for="password" class="block text-xs font-semibold text-[#080C1A]">Kata Sandi</label>
+                <a href="{{ url('/forgot-password') }}" class="text-xs font-semibold text-[#165DFF] hover:underline">Lupa sandi?</a>
+            </div>
+            <input id="password" name="password" type="password" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] focus:ring-2 focus:ring-[#165DFF]/20 outline-none">
+            {% if error("password") %}
+                <p class="text-xs text-[#ED6B60] font-medium">{{ error("password") }}</p>
+            {% endif %}
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs text-[#6A7686] cursor-pointer">
+            <input type="checkbox" name="remember" value="1" class="custom-checkbox">
+            <span>Ingat sesi saya</span>
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-sm font-bold transition-colors cursor-pointer">
+            Masuk
+        </button>
+    </form>
+
+    <!-- Magic Link Form -->
+    <form x-show="mode === 'magic'" x-cloak method="POST" action="{{ url('/login/magic') }}" class="space-y-4">
+        {{ csrf_field() }}
+
+        <p class="text-xs text-[#6A7686] leading-relaxed">
+            Masukkan email Anda dan kami akan mengirimkan tautan masuk sekali klik yang berlaku selama 15 menit.
+        </p>
+
+        <div class="space-y-1.5">
+            <label for="magic_email" class="block text-xs font-semibold text-[#080C1A]">Alamat Email</label>
+            <input id="magic_email" name="email" type="email" value="{{ old('email', '') }}" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] focus:ring-2 focus:ring-[#165DFF]/20 outline-none">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-sm font-bold transition-colors cursor-pointer">
+            Kirim Tautan Masuk Instan
+        </button>
+    </form>
+
+    <div class="pt-2 border-t border-[#F3F4F3] text-center text-xs text-[#6A7686]">
+        Belum punya akun?
+        <a href="{{ url('/register') }}" class="font-bold text-[#165DFF] hover:underline">Daftar Gratis</a>
+    </div>
+</div>
+{% endblock %}

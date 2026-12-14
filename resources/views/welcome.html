@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ app_name }} — Undangan Pernikahan Digital Elegan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    {{ vite("resources/css/app.css", "resources/js/app.js") }}
+</head>
+<body class="font-sans bg-white text-[#080C1A] antialiased">
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#F3F4F3]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="{{ url('/') }}" class="flex items-center gap-3">
+                <span class="size-9 rounded-xl bg-[#165DFF] text-white flex items-center justify-center font-bold text-sm">BWA</span>
+                <span class="font-bold text-base">{{ app_name }}</span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-[#6A7686]">
+                <a href="#fitur" class="hover:text-[#080C1A]">Fitur Utama</a>
+                <a href="#template" class="hover:text-[#080C1A]">Koleksi Tema</a>
+                <a href="#harga" class="hover:text-[#080C1A]">Paket Harga</a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                {% if auth_user %}
+                    <a href="{{ url('/dashboard') }}" class="px-4 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs sm:text-sm font-semibold">
+                        Buka Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url('/login') }}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#080C1A] hover:bg-[#EFF2F7]">
+                        Masuk
+                    </a>
+                    <a href="{{ url('/register') }}" class="px-4 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs sm:text-sm font-semibold shadow-sm shadow-[#165DFF]/25">
+                        Mulai Gratis
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="bg-gradient-to-b from-[#EFF2F7] to-white py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto text-center space-y-6">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#F3F4F3] text-xs font-semibold text-[#165DFF] shadow-xs">
+                Platform Undangan Pernikahan Digital &bull; Rust-Powered
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#080C1A] leading-tight">
+                Buat Undangan Pernikahan Digital Elegan dalam Hitungan Menit
+            </h1>
+            <p class="text-base sm:text-lg text-[#6A7686] max-w-2xl mx-auto leading-relaxed">
+                Lengkapi informasi kedua mempelai, jadwal Akad &amp; Resepsi, peta lokasi Google Maps, kisah cinta, galeri foto WebP otomatis, hingga amplop digital.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+                <a href="{{ url('/register') }}" class="px-6 py-3.5 rounded-2xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-sm font-bold shadow-lg shadow-[#165DFF]/25 transition-colors">
+                    Buat Undangan Sekarang
+                </a>
+                <a href="#template" class="px-6 py-3.5 rounded-2xl bg-white border border-[#F3F4F3] hover:bg-[#EFF2F7] text-[#080C1A] text-sm font-bold transition-colors">
+                    Lihat Contoh Tema
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="fitur" class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
+            <h2 class="text-2xl sm:text-3xl font-bold">Semua Fitur Siap Pakai</h2>
+            <p class="text-sm text-[#6A7686]">Dirancang khusus untuk kebutuhan acara pernikahan Indonesia.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
+                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">01</span>
+                <h3 class="font-bold text-base">Tema Kurasi &amp; Responsif</h3>
+                <p class="text-sm text-[#6A7686] leading-relaxed">Pilihan desain Klasik Floral, Modern Minimalis, Adat Nusantara, hingga Rustic Garden yang rapi di ponsel maupun desktop.</p>
+            </div>
+            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
+                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">02</span>
+                <h3 class="font-bold text-base">Peta Lokasi &amp; Hitung Mundur</h3>
+                <p class="text-sm text-[#6A7686] leading-relaxed">Dukung dua sesi acara terpisah (Akad &amp; Resepsi), hitung mundur otomatis waktu Jakarta (WIB), dan sematan Google Maps aman.</p>
+            </div>
+            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
+                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">03</span>
+                <h3 class="font-bold text-base">Galeri WebP &amp; Amplop Digital</h3>
+                <p class="text-sm text-[#6A7686] leading-relaxed">Kompresi foto galeri otomatis ke format WebP ringan serta tombol salin nomor rekening bank dan e-wallet sekali klik.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Templates -->
+    {% if featured_templates|length > 0 %}
+    <section id="template" class="py-16 px-4 sm:px-6 lg:px-8 bg-[#EFF2F7]/70">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
+                <h2 class="text-2xl sm:text-3xl font-bold">Koleksi Tema Unggulan</h2>
+                <p class="text-sm text-[#6A7686]">Pilih tema siap pakai lalu isi data pernikahan Anda tanpa pusing mengatur tata letak.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {% for tpl in featured_templates %}
+                <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden shadow-xs flex flex-col">
+                    <div class="aspect-[4/3] relative flex items-center justify-center p-6 text-center" style="background-color: {{ tpl.secondary_color }};">
+                        {% if tpl.thumbnail_path %}
+                            <img src="{{ tpl.thumbnail_path|storage_url }}" alt="{{ tpl.name }}" class="absolute inset-0 w-full h-full object-cover">
+                        {% else %}
+                            <div class="space-y-1">
+                                <span class="text-[11px] font-bold uppercase tracking-widest" style="color: {{ tpl.primary_color }};">{{ tpl.category_name }}</span>
+                                <p class="font-bold text-lg" style="color: {{ tpl.primary_color }};">Raka &amp; Dina</p>
+                            </div>
+                        {% endif %}
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold {{ 'bg-[#FED71F] text-[#080C1A]' if tpl.is_premium else 'bg-[#30B22D] text-white' }}">
+                            {{ 'Premium' if tpl.is_premium else 'Gratis' }}
+                        </span>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-medium text-[#6A7686]">{{ tpl.category_name }}</p>
+                            <h3 class="font-bold text-sm text-[#080C1A]">{{ tpl.name }}</h3>
+                        </div>
+                        <a href="{{ url('/register') }}" class="text-center py-2 rounded-xl bg-[#EFF2F7] hover:bg-[#165DFF] hover:text-white text-xs font-semibold text-[#080C1A] transition-colors">
+                            Gunakan Tema
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Pricing -->
+    {% if tiers|length > 0 %}
+    <section id="harga" class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
+            <h2 class="text-2xl sm:text-3xl font-bold">Paket Langganan Fleksibel</h2>
+            <p class="text-sm text-[#6A7686]">Mulai dari paket Gratis selamanya atau upgrade ke paket berbayar sesuai kebutuhan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for tier in tiers %}
+            <div class="rounded-3xl border p-6 flex flex-col justify-between gap-6 {{ 'border-[#165DFF] bg-[#EFF2F7]/50 ring-2 ring-[#165DFF]/15' if tier.slug == 'premium' else 'border-[#F3F4F3] bg-white' }}">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-lg">{{ tier.name }}</h3>
+                        {% if tier.slug == "premium" %}
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#165DFF] text-white text-[10px] font-bold">Populer</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span class="text-2xl font-extrabold text-[#080C1A]">{{ tier.formatted_price }}</span>
+                        {% if tier.price_monthly > 0 %}
+                            <span class="text-xs text-[#6A7686]"> / bulan</span>
+                        {% endif %}
+                    </div>
+                    <ul class="space-y-2.5 text-xs text-[#6A7686]">
+                        <li>• {{ 'Unlimited' if tier.max_active_invitations == -1 else tier.max_active_invitations }} undangan aktif</li>
+                        <li>• {{ 'Unlimited' if tier.max_gallery_photos == -1 else tier.max_gallery_photos }} foto galeri per undangan</li>
+                        <li>• Custom URL slug: <strong class="text-[#080C1A]">{{ 'Ya' if tier.custom_slug else 'Auto' }}</strong></li>
+                        <li>• Tanpa watermark: <strong class="text-[#080C1A]">{{ 'Ya' if tier.remove_watermark else 'Tidak' }}</strong></li>
+                    </ul>
+                </div>
+                <a href="{{ url('/register') }}" class="block text-center py-2.5 rounded-xl font-semibold text-xs transition-colors {{ 'bg-[#165DFF] text-white hover:bg-[#0E4BD9]' if tier.slug == 'premium' else 'bg-[#EFF2F7] text-[#080C1A] hover:bg-slate-200' }}">
+                    Pilih Paket
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <footer class="border-t border-[#F3F4F3] py-8 px-4 text-center text-xs text-[#6A7686]">
+        &copy; {{ current_year() }} {{ app_name }}. Dibangun dengan Laravel Rust v{{ laravel_version }}.
+    </footer>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{% extends "layouts.app" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Dashboard Undangan</h1>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="rounded-3xl bg-white border border-[#F3F4F3] p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+    <div class="space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#165DFF]/10 text-[#165DFF] text-xs font-semibold">
+            Paket {{ quota.tier.name }} &bull; {{ quota.formatted_price }}
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-[#080C1A]">Halo, {{ user.name }}!</h2>
+        <p class="text-xs sm:text-sm text-[#6A7686] max-w-xl">
+            Kelola undangan pernikahan digital Anda dengan mudah. Pilih tema elegan, lengkapi jadwal acara, dan bagikan ke tamu undangan.
+        </p>
+    </div>
+
+    <div class="flex flex-wrap gap-3 shrink-0">
+        <a href="{{ url('/templates') }}" class="px-4 py-2.5 rounded-xl border border-[#F3F4F3] bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A] transition-colors">
+            Jelajahi Template
+        </a>
+        <a href="{{ url('/invitations/create') }}" class="px-4 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold shadow-sm shadow-[#165DFF]/20 transition-colors">
+            + Buat Undangan Baru
+        </a>
+    </div>
+</div>
+
+<!-- KPI Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
+        <p class="text-xs text-[#6A7686] font-medium">Total Undangan</p>
+        <p class="text-2xl font-extrabold text-[#080C1A]">{{ total_invitations }}</p>
+        <p class="text-[11px] text-[#6A7686]">Semua status</p>
+    </div>
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
+        <p class="text-xs text-[#6A7686] font-medium">Sudah Terpublikasi</p>
+        <p class="text-2xl font-extrabold text-[#30B22D]">{{ published_count }}</p>
+        <p class="text-[11px] text-[#6A7686]">Aktif diakses tamu</p>
+    </div>
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
+        <p class="text-xs text-[#6A7686] font-medium">Masih Draft</p>
+        <p class="text-2xl font-extrabold text-[#080C1A]">{{ draft_count }}</p>
+        <p class="text-[11px] text-[#6A7686]">Sedang disusun</p>
+    </div>
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
+        <p class="text-xs text-[#6A7686] font-medium">Kuota Undangan Aktif</p>
+        <p class="text-2xl font-extrabold text-[#165DFF]">
+            {{ quota.used }} / {{ 'Unlimited' if quota.is_unlimited else quota.limit }}
+        </p>
+        <p class="text-[11px] text-[#6A7686]">
+            {% if quota.expires_label %}Berlaku hingga {{ quota.expires_label }}{% else %}Paket aktif saat ini{% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Recent Invitations -->
+<div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-4">
+    <div class="flex items-center justify-between">
+        <div>
+            <h3 class="font-bold text-base text-[#080C1A]">Undangan Terbaru</h3>
+            <p class="text-xs text-[#6A7686]">Akses cepat editor undangan Anda.</p>
+        </div>
+        <a href="{{ url('/invitations') }}" class="text-xs font-bold text-[#165DFF] hover:underline">Lihat Semua &rarr;</a>
+    </div>
+
+    {% if recent_invitations|length == 0 %}
+        <div class="rounded-2xl bg-[#EFF2F7] p-8 text-center space-y-3">
+            <p class="text-sm font-semibold text-[#080C1A]">Belum ada undangan yang dibuat</p>
+            <p class="text-xs text-[#6A7686]">Pilih tema kesukaan Anda dari katalog lalu mulai lengkapi detail pernikahan.</p>
+            <a href="{{ url('/templates') }}" class="inline-block px-4 py-2 rounded-xl bg-[#165DFF] text-white text-xs font-bold">
+                Pilih Tema Sekarang
+            </a>
+        </div>
+    {% else %}
+        <div class="divide-y divide-[#F3F4F3]">
+            {% for inv in recent_invitations %}
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-2">
+                            <p class="font-bold text-sm text-[#080C1A]">{{ inv.bride_name }} &amp; {{ inv.groom_name }}</p>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if inv.status == 'published' else 'bg-[#FED71F]/25 text-[#7A5900]' }}">
+                                {{ inv.status }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-[#6A7686]">{{ inv.template_name }} &bull; /{{ inv.slug }} &bull; Diperbarui {{ inv.updated_label }}</p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        {% if inv.status == "published" %}
+                            <a href="{{ inv.public_url }}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-semibold text-[#080C1A]">
+                                Buka Publik
+                            </a>
+                        {% endif %}
+                        <a href="{{ url('/invitations/' ~ inv.id ~ '/edit') }}" class="px-3 py-1.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-semibold">
+                            Edit Undangan
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

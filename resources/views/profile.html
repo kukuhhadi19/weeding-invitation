@@ -1,0 +1,113 @@
+{% extends "layouts.app" %}
+
+{% block title %}Profil &amp; Keamanan{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Profil &amp; Keamanan Akun</h1>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Informasi Profil -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+        <div>
+            <h2 class="font-bold text-base text-[#080C1A]">Informasi Profil</h2>
+            <p class="text-xs text-[#6A7686] mt-0.5">Perbarui nama tampilan dan alamat email akun Anda.</p>
+        </div>
+
+        {% if session("status") == "profile-updated" %}
+            <p class="text-xs font-semibold text-[#228B22]">Profil berhasil diperbarui.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url('/profile') }}" class="space-y-4">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PATCH">
+
+            <div class="space-y-1.5">
+                <label for="name" class="block text-xs font-semibold">Nama Lengkap</label>
+                <input id="name" name="name" type="text" value="{{ old('name', user.name) }}" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] outline-none">
+                {% if error("name") %}
+                    <p class="text-xs text-[#ED6B60]">{{ error("name") }}</p>
+                {% endif %}
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="email" class="block text-xs font-semibold">Alamat Email</label>
+                <input id="email" name="email" type="email" value="{{ old('email', user.email) }}" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] outline-none">
+                {% if error("email") %}
+                    <p class="text-xs text-[#ED6B60]">{{ error("email") }}</p>
+                {% endif %}
+                {% if not user.email_verified_at %}
+                    <p class="text-xs text-[#B45309]">Email belum terverifikasi.</p>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold cursor-pointer">
+                Simpan Profil
+            </button>
+        </form>
+    </div>
+
+    <!-- Ubah Kata Sandi -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+        <div>
+            <h2 class="font-bold text-base text-[#080C1A]">Perbarui Kata Sandi</h2>
+            <p class="text-xs text-[#6A7686] mt-0.5">Gunakan kata sandi yang kuat dan unik untuk melindungi akun.</p>
+        </div>
+
+        {% if session("status") == "password-updated" %}
+            <p class="text-xs font-semibold text-[#228B22]">Kata sandi berhasil diperbarui.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url('/password') }}" class="space-y-4">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PUT">
+
+            <div class="space-y-1.5">
+                <label for="current_password" class="block text-xs font-semibold">Kata Sandi Saat Ini</label>
+                <input id="current_password" name="current_password" type="password" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] outline-none">
+                {% if error("current_password") %}
+                    <p class="text-xs text-[#ED6B60]">{{ error("current_password") }}</p>
+                {% endif %}
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="password" class="block text-xs font-semibold">Kata Sandi Baru</label>
+                <input id="password" name="password" type="password" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] outline-none">
+                {% if error("password") %}
+                    <p class="text-xs text-[#ED6B60]">{{ error("password") }}</p>
+                {% endif %}
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="password_confirmation" class="block text-xs font-semibold">Konfirmasi Kata Sandi Baru</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#165DFF] outline-none">
+            </div>
+
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#080C1A] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                Simpan Kata Sandi
+            </button>
+        </form>
+    </div>
+
+    <!-- Hapus Akun -->
+    <div class="lg:col-span-2 bg-white rounded-3xl border border-[#ED6B60]/30 p-6 space-y-4">
+        <div>
+            <h2 class="font-bold text-base text-[#ED6B60]">Hapus Akun Permanen</h2>
+            <p class="text-xs text-[#6A7686] mt-0.5">Menghapus akun akan menghapus seluruh data undangan, galeri foto, dan riwayat transaksi Anda secara permanen.</p>
+        </div>
+
+        <form method="POST" action="{{ url('/profile') }}" class="flex flex-col sm:flex-row sm:items-end gap-3" onsubmit="return confirm('Yakin ingin menghapus akun Anda secara permanen?');">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="DELETE">
+            <div class="flex-1 space-y-1.5">
+                <label for="delete_password" class="block text-xs font-semibold">Konfirmasi Kata Sandi</label>
+                <input id="delete_password" name="password" type="password" required placeholder="Masukkan kata sandi saat ini" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none">
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#ED6B60] hover:bg-red-600 text-white text-xs font-bold cursor-pointer">
+                Hapus Akun
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

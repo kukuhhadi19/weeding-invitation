@@ -1,0 +1,73 @@
+{% extends "layouts.app" %}
+
+{% block title %}Riwayat Transaksi{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Riwayat Transaksi Pembayaran</h1>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filter & Search -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex flex-wrap gap-2">
+            {% for opt in [('all', 'Semua (' ~ total_count ~ ')'), ('success', 'Berhasil (' ~ success_count ~ ')'), ('pending', 'Menunggu (' ~ pending_count ~ ')'), ('failed', 'Gagal'), ('expired', 'Kedaluwarsa')] %}
+                <a href="{{ url('/transactions') }}?status={{ opt.0 }}&q={{ search_query|urlencode }}" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors {{ 'bg-[#165DFF] text-white' if status_filter == opt.0 else 'bg-[#EFF2F7] text-[#6A7686] hover:text-[#080C1A]' }}">
+                    {{ opt.1 }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <form method="GET" action="{{ url('/transactions') }}" class="flex items-center gap-2">
+            <input type="hidden" name="status" value="{{ status_filter }}">
+            <input type="search" name="q" value="{{ search_query }}" placeholder="Cari order ID atau metode..." class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#165DFF] w-56">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#080C1A] text-white text-xs font-bold cursor-pointer">Cari</button>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        {% if transactions|length == 0 %}
+            <div class="p-10 text-center space-y-2">
+                <p class="font-bold text-sm text-[#080C1A]">Belum ada transaksi ditemukan</p>
+                <p class="text-xs text-[#6A7686]">Upgrade paket langganan untuk melihat riwayat pembayaran Midtrans di sini.</p>
+                <a href="{{ url('/subscription') }}" class="inline-block mt-2 px-4 py-2 rounded-xl bg-[#165DFF] text-white text-xs font-bold">Lihat Paket</a>
+            </div>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-[#F3F4F3] bg-[#EFF2F7]/60 text-[11px] font-bold uppercase tracking-wider text-[#6A7686]">
+                            <th class="px-5 py-3.5">Order ID</th>
+                            <th class="px-5 py-3.5">Paket</th>
+                            <th class="px-5 py-3.5">Nominal</th>
+                            <th class="px-5 py-3.5">Metode</th>
+                            <th class="px-5 py-3.5">Status</th>
+                            <th class="px-5 py-3.5">Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3F4F3] text-xs">
+                        {% for tx in transactions %}
+                            <tr class="hover:bg-[#EFF2F7]/40">
+                                <td class="px-5 py-3.5 font-mono font-semibold text-[#080C1A]">{{ tx.order_id }}</td>
+                                <td class="px-5 py-3.5 font-semibold">{{ tx.tier_name }}</td>
+                                <td class="px-5 py-3.5 font-bold">{{ tx.formatted_amount }}</td>
+                                <td class="px-5 py-3.5 text-[#6A7686]">{{ tx.payment_type|default('-') }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase
+                                        {% if tx.status == 'success' %}bg-[#30B22D]/15 text-[#228B22]
+                                        {% elif tx.status == 'pending' %}bg-[#FED71F]/25 text-[#7A5900]
+                                        {% else %}bg-[#ED6B60]/15 text-[#C0392B]{% endif %}">
+                                        {{ tx.status }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-[#6A7686]">{{ tx.paid_at_label|default(tx.created_at_label) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

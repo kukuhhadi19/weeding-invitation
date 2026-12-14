@@ -1,0 +1,845 @@
+use laravel::auth::Authorizable;
+use laravel::http::UploadedFile;
+use laravel::prelude::*;
+use laravel::validation::InvalidInput;
+use laravel::view::View;
+use serde::Serialize;
+use serde_json::json;
+
+use crate::models::{Category, Event, GalleryPhoto, GiftAccount, Invitation, InvitationPolicy, Template, User};
+use crate::services::{gallery, invitation as invitation_service, subscription, theme_config};
+
+#[derive(Serialize)]
+struct InvitationListItem {
+    id: i64,
+    slug: String,
+    status: String,
+    groom_name: String,
+    bride_name: String,
+    template_name: String,
+    template_slug: String,
+    category_name: String,
+    is_premium: bool,
+    events_count: usize,
+    gallery_count: usize,
+    public_url: String,
+    updated_label: String,
+    published_label: Option<String>,
+}
+
+#[derive(Serialize)]
+struct SelectableTemplateCard {
+    id: i64,
+    name: String,
+    slug: String,
+    category_name: String,
+    is_premium: bool,
+    is_locked: bool,
+    primary_color: String,
+    secondary_color: String,
+    accent_color: String,
+    thumbnail_url: Option<String>,
+}
+
+#[derive(Serialize)]
+struct GalleryPhotoView {
+    id: i64,
+    url: String,
+    caption: Option<String>,
+    sort_order: i32,
+}
+
+#[laravel::query]
+pub struct CreateInvitationQuery {
+    #[default]
+    template: String,
+}
+
+#[laravel::query]
+pub struct EditInvitationQuery {
+    #[default = "couple".to_owned()]
+    tab: String,
+}
+
+#[laravel::query]
+pub struct PublicGuestQuery {
+    #[default]
+    to: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct StoreInvitationForm {
+    #[validate(required, exists(Template::id))]
+    template_id: i64,
+    #[serde(default)]
+    groom_name: Option<String>,
+    #[serde(default)]
+    groom_nickname: Option<String>,
+    #[serde(default)]
+    groom_parents: Option<String>,
+    #[serde(default)]
+    bride_name: Option<String>,
+    #[serde(default)]
+    bride_nickname: Option<String>,
+    #[serde(default)]
+    bride_parents: Option<String>,
+    #[serde(default)]
+    couple_story_intro: Option<String>,
+    #[serde(default)]
+    slug: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct CoupleUpdateForm {
+    #[serde(default)]
+    groom_name: Option<String>,
+    #[serde(default)]
+    groom_nickname: Option<String>,
+    #[serde(default)]
+    groom_parents: Option<String>,
+    #[serde(default)]
+    bride_name: Option<String>,
+    #[serde(default)]
+    bride_nickname: Option<String>,
+    #[serde(default)]
+    bride_parents: Option<String>,
+    #[serde(default)]
+    couple_story_intro: Option<String>,
+    #[serde(default)]
+    slug: Option<String>,
+    #[serde(default)]
+    music_enabled: bool,
+    #[serde(default)]
+    music_url: Option<String>,
+}
+
+#[laravel::input]
+pub struct EventRowInput {
+    #[serde(default)]
+    pub is_active: bool,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub event_date: Option<String>,
+    #[serde(default)]
+    pub start_time: Option<String>,
+    #[serde(default)]
+    pub end_time: Option<String>,
+    #[serde(default)]
+    pub venue_name: Option<String>,
+    #[serde(default)]
+    pub venue_address: Option<String>,
+    #[serde(default)]
+    pub maps_embed_url: Option<String>,
+}
+
+impl From<EventRowInput> for invitation_service::EventFormRow {
+    fn from(r: EventRowInput) -> Self {
+        Self {
+            is_active: r.is_active,
+            title: r.title.unwrap_or_default(),
+            event_date: r.event_date.unwrap_or_default(),
+            start_time: r.start_time.unwrap_or_default(),
+            end_time: r.end_time.unwrap_or_default(),
+            venue_name: r.venue_name.unwrap_or_default(),
+            venue_address: r.venue_address.unwrap_or_default(),
+            maps_embed_url: r.maps_embed_url.unwrap_or_default(),
+        }
+    }
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct DualEventsJsonInput {
+    pub akad: EventRowInput,
+    pub resepsi: EventRowInput,
+}
+
+#[laravel::input]
+pub struct LoveStoryRowInput {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub story_date: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub sort_order: i32,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct LoveStoriesJsonInput {
+    #[serde(default)]
+    pub entries: Vec<LoveStoryRowInput>,
+}
+
+#[laravel::input]
+pub struct GiftAccountInput {
+    #[serde(default, rename = "type")]
+    pub account_type: Option<String>,
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub account_number: Option<String>,
+    #[serde(default)]
+    pub account_name: Option<String>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct GiftAccountsJsonInput {
+    #[serde(default)]
+    pub accounts: Vec<GiftAccountInput>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct GalleryUploadForm {
+    #[validate(required)]
+    photos: Vec<UploadedFile>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ReorderGalleryInput {
+    #[serde(default)]
+    pub ordered_ids: Vec<i64>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateCaptionInput {
+    #[serde(default)]
+    caption: Option<String>,
+}
+
+pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
+    let quota = subscription::get_quota_summary(&user, None).await?;
+    let invitations_db = Invitation::query()
+        .filter(Invitation::user_id.eq(user.id))
+        .order_by(Invitation::updated_at.desc())
+        .get()
+        .await?;
+
+    let templates = Template::all().await?;
+    let categories = Category::all().await?;
+
+    let mut items = Vec::with_capacity(invitations_db.len());
+    for inv in invitations_db {
+        let tpl = templates.iter().find(|t| t.id == inv.template_id);
+        let category_name = tpl
+            .and_then(|t| categories.iter().find(|c| c.id == t.category_id))
+            .map_or_else(|| "Koleksi".to_owned(), |c| c.name.clone());
+
+        let events_count = Event::query()
+            .filter(Event::invitation_id.eq(inv.id) & Event::is_active.eq(true))
+            .count()
+            .await?;
+
+        let gallery_count = GalleryPhoto::query()
+            .filter(GalleryPhoto::invitation_id.eq(inv.id))
+            .count()
+            .await?;
+
+        items.push(InvitationListItem {
+            id: inv.id,
+            slug: inv.slug.clone(),
+            status: inv.status.clone(),
+            groom_name: inv.groom_name,
+            bride_name: inv.bride_name,
+            template_name: tpl.map_or_else(|| "Template".to_owned(), |t| t.name.clone()),
+            template_slug: tpl.map_or_else(String::new, |t| t.slug.clone()),
+            category_name,
+            is_premium: tpl.is_some_and(|t| t.is_premium),
+            events_count: events_count as usize,
+            gallery_count: gallery_count as usize,
+            public_url: invitation_service::public_url_for(&inv.slug, None),
+            updated_label: invitation_service::format_timestamp_for_ui(inv.updated_at),
+            published_label: inv.published_at.map(invitation_service::format_timestamp_for_ui),
+        });
+    }
+
+    Ok(view(
+        "invitations.index",
+        data! {
+            invitations => items,
+            quota,
+        },
+    ))
+}
+
+pub async fn create(user: Authenticated<User>, Query(query): Query<CreateInvitationQuery>) -> laravel::Result<View> {
+    let quota = subscription::get_quota_summary(&user, None).await?;
+    let can_use_premium = subscription::can_use_template(&user, true).await?;
+    let can_custom_slug = subscription::can_use_custom_slug(&user).await?;
+
+    let active_categories = Category::query().filter(Category::is_active.eq(true)).get().await?;
+
+    let active_templates = Template::query()
+        .filter(Template::is_active.eq(true))
+        .order_by(Template::is_premium)
+        .order_by(Template::id)
+        .get()
+        .await?;
+
+    let selectable_templates: Vec<SelectableTemplateCard> = active_templates
+        .into_iter()
+        .filter(|tpl| active_categories.iter().any(|c| c.id == tpl.category_id))
+        .map(|tpl| {
+            let category_name = active_categories
+                .iter()
+                .find(|c| c.id == tpl.category_id)
+                .map_or_else(|| "Koleksi".to_owned(), |c| c.name.clone());
+            let is_locked = tpl.is_premium && !can_use_premium;
+            let thumbnail_url = tpl
+                .thumbnail_path
+                .as_deref()
+                .filter(|s| !s.is_empty())
+                .map(|p| format!("/storage/{}", p.trim_start_matches('/')));
+
+            SelectableTemplateCard {
+                id: tpl.id,
+                name: tpl.name,
+                slug: tpl.slug,
+                category_name,
+                is_premium: tpl.is_premium,
+                is_locked,
+                primary_color: tpl.theme_config.primary_color,
+                secondary_color: tpl.theme_config.secondary_color,
+                accent_color: tpl.theme_config.accent_color,
+                thumbnail_url,
+            }
+        })
+        .collect();
+
+    let requested = query.template.trim();
+    let selected_template_id = if !requested.is_empty() {
+        selectable_templates
+            .iter()
+            .find(|t| !t.is_locked && (t.slug == requested || t.id.to_string() == requested))
+            .map(|t| t.id)
+    } else {
+        None
+    }
+    .or_else(|| selectable_templates.iter().find(|t| !t.is_locked).map(|t| t.id));
+
+    Ok(view(
+        "invitations.create",
+        data! {
+            templates => selectable_templates,
+            selected_template_id,
+            quota,
+            can_use_premium,
+            can_custom_slug,
+        },
+    ))
+}
+
+pub async fn store(user: Authenticated<User>, Valid(form): Valid<StoreInvitationForm>) -> laravel::Result<Redirect> {
+    let template = Template::find_or_fail(form.template_id).await?;
+
+    let input = invitation_service::CoupleDraftInput {
+        groom_name: form.groom_name.unwrap_or_default(),
+        groom_nickname: opt_ref(form.groom_nickname.as_deref()),
+        groom_parents: opt_ref(form.groom_parents.as_deref()),
+        bride_name: form.bride_name.unwrap_or_default(),
+        bride_nickname: opt_ref(form.bride_nickname.as_deref()),
+        bride_parents: opt_ref(form.bride_parents.as_deref()),
+        couple_story_intro: opt_ref(form.couple_story_intro.as_deref()),
+        slug: opt_ref(form.slug.as_deref()),
+        music_enabled: None,
+        music_url: None,
+    };
+
+    let created = invitation_service::create_draft(&user, &template, &input).await?;
+
+    Ok(
+        Redirect::to(format!("/invitations/{}/edit?tab=events", created.id)).with(
+            "status",
+            "Draft undangan berhasil dibuat! Silakan lanjutkan melengkapi jadwal acara.",
+        ),
+    )
+}
+
+pub async fn edit(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    Query(query): Query<EditInvitationQuery>,
+) -> laravel::Result<View> {
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::view, &invitation).await?;
+
+    let template = Template::find_or_fail(invitation.template_id).await?;
+    let theme_cfg = theme_config::resolve_for_render(&template.theme_config);
+    let quota = subscription::get_quota_summary(&user, None).await?;
+    let can_custom_slug = subscription::can_use_custom_slug(&user).await?;
+
+    let events_state = invitation_service::editor_events_state(&invitation).await?;
+    let love_stories = invitation_service::love_story_editor_state(&invitation).await?;
+    let gift_accounts = invitation_service::gift_editor_state(&invitation);
+    let gallery_quota = gallery::quota_summary(&user, &invitation).await?;
+    let photos_db = invitation_service::load_ordered_gallery_photos(invitation.id).await?;
+
+    let mut gallery_photos = Vec::with_capacity(photos_db.len());
+    for p in photos_db {
+        gallery_photos.push(GalleryPhotoView {
+            id: p.id,
+            url: gallery::public_photo_url(&p.photo_path).await,
+            caption: p.caption,
+            sort_order: p.sort_order,
+        });
+    }
+
+    let hints = invitation_service::completeness_hints(&invitation).await?;
+    let public_url = invitation_service::public_url_for(&invitation.slug, None);
+    let last_autosaved_label = invitation
+        .last_autosaved_at
+        .map(invitation_service::format_timestamp_for_ui);
+
+    let active_tab = match query.tab.as_str() {
+        "events" | "story" | "gift" | "gallery" | "publish" => query.tab,
+        _ => "couple".to_owned(),
+    };
+
+    let music_presets: Vec<(&str, &str)> = invitation_service::MUSIC_PRESETS.to_vec();
+
+    Ok(view(
+        "invitations.edit",
+        data! {
+            invitation,
+            template,
+            theme_config => theme_cfg,
+            quota,
+            can_custom_slug,
+            events_state,
+            love_stories,
+            gift_accounts,
+            gallery_photos,
+            gallery_quota,
+            hints,
+            public_url,
+            last_autosaved_label,
+            active_tab,
+            music_presets,
+            bank_providers => invitation_service::BANK_PROVIDERS,
+            ewallet_providers => invitation_service::EWALLET_PROVIDERS,
+        },
+    ))
+}
+
+pub async fn update_couple(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: CoupleUpdateForm = request.parse()?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let input = invitation_service::CoupleDraftInput {
+        groom_name: form.groom_name.unwrap_or_default(),
+        groom_nickname: opt_ref(form.groom_nickname.as_deref()),
+        groom_parents: opt_ref(form.groom_parents.as_deref()),
+        bride_name: form.bride_name.unwrap_or_default(),
+        bride_nickname: opt_ref(form.bride_nickname.as_deref()),
+        bride_parents: opt_ref(form.bride_parents.as_deref()),
+        couple_story_intro: opt_ref(form.couple_story_intro.as_deref()),
+        slug: opt_ref(form.slug.as_deref()),
+        music_enabled: Some(form.music_enabled),
+        music_url: opt_ref(form.music_url.as_deref()),
+    };
+
+    let updated = invitation_service::update_draft(&mut invitation, &user, &input).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "slug": updated.slug,
+            "public_url": invitation_service::public_url_for(&updated.slug, None),
+            "last_autosaved_label": updated.last_autosaved_at.map(invitation_service::format_timestamp_for_ui),
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=couple"))
+        .with("status", "Informasi mempelai dan musik latar berhasil disimpan.")
+        .into_response())
+}
+
+pub async fn sync_events(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let payload: DualEventsJsonInput = request.json()?;
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let dual = invitation_service::DualEventsState {
+        akad: payload.akad.into(),
+        resepsi: payload.resepsi.into(),
+    };
+
+    let saved_events = invitation_service::sync_events(&invitation, &dual).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "events_count": saved_events.iter().filter(|e| e.is_active).count(),
+            "last_autosaved_label": invitation_service::format_timestamp_for_ui(laravel::now().timestamp()),
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=events"))
+        .with("status", "Jadwal acara berhasil diperbarui.")
+        .into_response())
+}
+
+pub async fn sync_love_stories(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let payload: LoveStoriesJsonInput = request.json()?;
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let rows: Vec<invitation_service::LoveStoryFormRow> = payload
+        .entries
+        .into_iter()
+        .map(|entry| invitation_service::LoveStoryFormRow {
+            title: entry.title.unwrap_or_default(),
+            story_date: entry.story_date.unwrap_or_default(),
+            description: entry.description.unwrap_or_default(),
+            sort_order: entry.sort_order,
+        })
+        .collect();
+    let saved = invitation_service::sync_love_stories(&invitation, &rows).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "count": saved.len(),
+            "last_autosaved_label": invitation_service::format_timestamp_for_ui(laravel::now().timestamp()),
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=story"))
+        .with("status", "Timeline Kisah Cinta berhasil disimpan.")
+        .into_response())
+}
+
+pub async fn sync_gifts(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let payload: GiftAccountsJsonInput = request.json()?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let accounts: Vec<GiftAccount> = payload
+        .accounts
+        .into_iter()
+        .map(|item| GiftAccount {
+            account_type: item.account_type.unwrap_or_default(),
+            provider: item.provider.unwrap_or_default(),
+            account_number: item.account_number.unwrap_or_default(),
+            account_name: item.account_name.unwrap_or_default(),
+        })
+        .collect();
+    let saved = invitation_service::sync_gift_accounts(&mut invitation, &accounts).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "accounts": saved,
+            "last_autosaved_label": invitation_service::format_timestamp_for_ui(laravel::now().timestamp()),
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=gift"))
+        .with("status", "Daftar rekening amplop digital berhasil disimpan.")
+        .into_response())
+}
+
+pub async fn upload_gallery(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: GalleryUploadForm = request.validate().await?;
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let _created = gallery::upload_photos(&user, &invitation, form.photos).await?;
+    let all_photos = invitation_service::load_ordered_gallery_photos(invitation.id).await?;
+    let quota = gallery::quota_summary(&user, &invitation).await?;
+
+    let mut photo_views = Vec::with_capacity(all_photos.len());
+    for photo in all_photos {
+        photo_views.push(GalleryPhotoView {
+            id: photo.id,
+            url: gallery::public_photo_url(&photo.photo_path).await,
+            caption: photo.caption,
+            sort_order: photo.sort_order,
+        });
+    }
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "photos": photo_views,
+            "quota": quota,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=gallery"))
+        .with("status", "Foto galeri berhasil diunggah dan dioptimasi ke format WebP.")
+        .into_response())
+}
+
+pub async fn reorder_gallery(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let payload: ReorderGalleryInput = request.json()?;
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let reordered = gallery::reorder_photos(&invitation, &payload.ordered_ids).await?;
+    let mut photo_views = Vec::with_capacity(reordered.len());
+    for photo in reordered {
+        photo_views.push(GalleryPhotoView {
+            id: photo.id,
+            url: gallery::public_photo_url(&photo.photo_path).await,
+            caption: photo.caption,
+            sort_order: photo.sort_order,
+        });
+    }
+
+    Ok(Json(json!({
+        "saved": true,
+        "photos": photo_views,
+    })))
+}
+
+pub async fn update_gallery_caption(
+    user: Authenticated<User>,
+    Params((id, photo_id)): Params<(i64, i64)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: UpdateCaptionInput = request.parse()?;
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let mut photo = GalleryPhoto::find_or_fail(photo_id).await?;
+    if photo.invitation_id != invitation.id {
+        laravel::abort!(404);
+    }
+
+    let updated = gallery::update_caption(&mut photo, form.caption.as_deref()).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "photo": {
+                "id": updated.id,
+                "caption": updated.caption,
+            }
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=gallery"))
+        .with("status", "Keterangan foto berhasil diperbarui.")
+        .into_response())
+}
+
+pub async fn delete_gallery_photo(
+    user: Authenticated<User>,
+    Params((id, photo_id)): Params<(i64, i64)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let photo = GalleryPhoto::find_or_fail(photo_id).await?;
+    if photo.invitation_id != invitation.id {
+        laravel::abort!(404);
+    }
+
+    gallery::delete_photo(photo).await?;
+    let quota = gallery::quota_summary(&user, &invitation).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "quota": quota,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=gallery"))
+        .with("status", "Foto berhasil dihapus dari galeri.")
+        .into_response())
+}
+
+pub async fn publish(user: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    invitation_service::publish(&mut invitation, &user).await?;
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=publish")).with(
+        "status",
+        "Undangan berhasil dipublikasikan! Sekarang dapat diakses tamu melalui tautan publik.",
+    ))
+}
+
+pub async fn unpublish(user: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    invitation_service::unpublish(&mut invitation, &user).await?;
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=publish"))
+        .with("status", "Publikasi undangan ditarik kembali ke Draft."))
+}
+
+pub async fn destroy(user: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::delete, &invitation).await?;
+
+    invitation.delete().await?;
+
+    Ok(Redirect::to("/invitations").with("status", "Undangan berhasil dihapus."))
+}
+
+pub async fn render(user: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<View> {
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::view, &invitation).await?;
+
+    let template = Template::find_or_fail(invitation.template_id).await?;
+    if !theme_config::is_valid_blade_path(&template.blade_path) {
+        laravel::abort!(404, "Template undangan tidak tersedia.");
+    }
+
+    let tier = subscription::resolve_tier(&user).await?;
+    let show_watermark = !tier.remove_watermark;
+
+    render_invitation_view(&invitation, &template, None, false, show_watermark).await
+}
+
+pub async fn public_show(Params(slug): Params<String>, Query(guest): Query<PublicGuestQuery>) -> laravel::Result<View> {
+    if invitation_service::is_reserved_slug(&slug) {
+        laravel::abort!(404);
+    }
+
+    let invitation =
+        Invitation::first_where(Invitation::slug.eq(&slug) & Invitation::status.eq(Invitation::STATUS_PUBLISHED))
+            .await?
+            .or_abort(404)?;
+
+    let template = Template::find(invitation.template_id).await?.or_abort(404)?;
+    if !theme_config::is_valid_blade_path(&template.blade_path) {
+        laravel::abort!(404, "Undangan tidak tersedia.");
+    }
+
+    let owner = User::find(invitation.user_id).await?;
+    let show_watermark = match owner {
+        Some(ref u) => !subscription::resolve_tier(u).await?.remove_watermark,
+        None => true,
+    };
+
+    let guest_param = opt_str(&guest.to);
+    render_invitation_view(&invitation, &template, guest_param.as_deref(), true, show_watermark).await
+}
+
+async fn render_invitation_view(
+    invitation: &Invitation,
+    template: &Template,
+    guest_name: Option<&str>,
+    is_public_view: bool,
+    show_watermark: bool,
+) -> laravel::Result<View> {
+    let resolved_theme = theme_config::resolve_for_render(&template.theme_config);
+    let data = invitation_service::build_render_data(invitation, guest_name).await?;
+    let music_url = invitation_service::resolve_music_url(invitation);
+    let music_enabled = music_url.is_some();
+
+    let pair_label = format!("{} & {}", data.bride_nickname, data.groom_nickname);
+    let page_title = format!("Undangan Pernikahan {pair_label}");
+    let og_description = format!(
+        "Kami mengundang Anda untuk menghadiri hari bahagia {} & {}.",
+        data.bride_name, data.groom_name
+    );
+    let og_image = data.gallery.first().map(|p| p.url.clone()).or_else(|| {
+        template
+            .thumbnail_path
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(|p| format!("/storage/{}", p.trim_start_matches('/')))
+    });
+
+    let css_vars = theme_config::css_variables_declaration(&resolved_theme);
+    let pattern_css = theme_config::pattern_css(&resolved_theme);
+    let google_fonts_url = theme_config::google_fonts_url(&resolved_theme);
+
+    let _unused: Option<InvalidInput> = None;
+
+    Ok(view(
+        &template.blade_path,
+        data! {
+            template,
+            invitation,
+            theme_config => resolved_theme,
+            css_vars,
+            pattern_css,
+            google_fonts_url,
+            data,
+            is_public_view,
+            show_watermark,
+            music_enabled,
+            music_url,
+            page_title,
+            og_description,
+            og_image,
+        },
+    ))
+}
+
+fn opt_str(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_owned())
+    }
+}
+
+fn opt_ref(raw: Option<&str>) -> Option<String> {
+    raw.and_then(opt_str)
+}
