@@ -86,6 +86,10 @@ pub async fn login(auth: Auth<User>, Valid(form): Valid<LoginForm>) -> laravel::
         invalid!(email => "Email atau kata sandi tidak sesuai dengan catatan kami.");
     };
 
+    if !user.is_active {
+        invalid!(email => "Akun Anda telah dinonaktifkan oleh administrator.");
+    }
+
     auth.login(&user).remember(form.remember).await?;
 
     Ok(redirect_for_user(&user))
@@ -109,6 +113,7 @@ pub async fn register(
         email: &form.email,
         password: &form.password,
         role: "user",
+        is_active: true,
         subscription_tier_id: free_tier_id,
     })
     .await?;
@@ -148,6 +153,9 @@ pub async fn magic_login(
     laravel::abort_unless(request.has_valid_signature(), 403)?;
 
     let mut user = User::find_or_fail(user_id).await?;
+    if !user.is_active {
+        return Ok(Redirect::to("/login").with("error", "Akun Anda telah dinonaktifkan oleh administrator."));
+    }
     if !user.has_verified_email() {
         let now = laravel::now().timestamp();
         update!(user {

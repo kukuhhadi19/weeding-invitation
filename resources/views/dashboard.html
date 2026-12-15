@@ -86,15 +86,24 @@
                                 {{ inv.status }}
                             </span>
                         </div>
-                        <p class="text-xs text-[#6A7686]">{{ inv.template_name }} &bull; /{{ inv.slug }} &bull; Diperbarui {{ inv.updated_label }}</p>
+                        <p class="text-xs text-[#6A7686]">
+                            {{ inv.template_name }} &bull; /{{ inv.slug }} &bull; {{ inv.wishes_count }} ucapan
+                            {% if inv.pending_wishes_count > 0 %}
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full bg-[#FED71F]/30 text-[#7A5900] text-[10px] font-bold">{{ inv.pending_wishes_count }} menunggu</span>
+                            {% endif %}
+                            &bull; Diperbarui {{ inv.updated_label }}
+                        </p>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         {% if inv.status == "published" %}
                             <a href="{{ inv.public_url }}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-semibold text-[#080C1A]">
                                 Buka Publik
                             </a>
                         {% endif %}
+                        <a href="{{ url('/invitations/' ~ inv.id ~ '/edit?tab=wishes') }}" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-semibold text-[#080C1A]">
+                            Moderasi ({{ inv.wishes_count }})
+                        </a>
                         <a href="{{ url('/invitations/' ~ inv.id ~ '/edit') }}" class="px-3 py-1.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-semibold">
                             Edit Undangan
                         </a>

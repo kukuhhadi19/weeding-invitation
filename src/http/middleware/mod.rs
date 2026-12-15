@@ -27,6 +27,26 @@ pub async fn share_view_auth(auth: Auth<User>, request: Request, next: Next) -> 
 }
 
 #[middleware]
+pub async fn ensure_active_user(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if let Some(user) = auth.user().await?
+        && !user.is_active
+    {
+        let expects_json = request.expects_json();
+        auth.logout().await?;
+
+        if expects_json {
+            laravel::abort!(403, "Akun Anda telah dinonaktifkan oleh administrator.");
+        }
+
+        return Ok(Redirect::to("/login")
+            .with("error", "Akun Anda telah dinonaktifkan oleh administrator.")
+            .into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
 pub async fn ensure_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let Some(user) = auth.user().await? else {
         laravel::abort!(403, "Anda tidak memiliki izin mengakses halaman ini.");

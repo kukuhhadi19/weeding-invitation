@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde::Serialize;
 
-use crate::models::{Category, Invitation, SubscriptionTier, Template, Transaction, User};
+use crate::models::{Category, Invitation, SubscriptionTier, Template, Transaction, User, Wish};
 use crate::services::{invitation as invitation_service, subscription};
 
 #[derive(Serialize)]
@@ -17,15 +17,18 @@ struct RecentTransactionAdminRow {
 }
 
 pub async fn show() -> laravel::Result<View> {
-    let total_users = User::query().filter(User::role.eq("user")).count().await?;
+    let users = User::query().order_by(User::id.desc()).get().await?;
+    let total_users = users.iter().filter(|u| u.is_user()).count();
+    let active_users = users.iter().filter(|u| u.is_user() && u.is_active).count();
+    let inactive_users = total_users.saturating_sub(active_users);
+
     let total_templates = Template::query().count().await?;
     let active_templates = Template::query().filter(Template::is_active.eq(true)).count().await?;
     let total_categories = Category::query().count().await?;
-    let total_invitations = Invitation::query().count().await?;
-    let published_invitations = Invitation::query()
-        .filter(Invitation::status.eq(Invitation::STATUS_PUBLISHED))
-        .count()
-        .await?;
+    let all_invitations = Invitation::all().await?;
+    let total_invitations = all_invitations.len();
+    let published_invitations = all_invitations.iter().filter(|inv| inv.is_published()).count();
+    let total_wishes = Wish::query().count().await?;
 
     let all_transactions = Transaction::query()
         .order_by(Transaction::created_at.desc())
@@ -42,8 +45,10 @@ pub async fn show() -> laravel::Result<View> {
         .filter(|t| t.status == Transaction::STATUS_SUCCESS)
         .count();
 
-    let users = User::all().await?;
     let tiers = SubscriptionTier::all().await?;
+
+    let end_users: Vec<User> = users.iter().filter(|u| u.is_user()).take(8).cloned().collect();
+    let managed_users = super::users::build_user_rows(&end_users, &tiers, &all_invitations);
 
     let recent_transactions: Vec<RecentTransactionAdminRow> = all_transactions
         .into_iter()
@@ -71,13 +76,17 @@ pub async fn show() -> laravel::Result<View> {
         "admin.dashboard",
         data! {
             total_users,
+            active_users,
+            inactive_users,
             total_templates,
             active_templates,
             total_categories,
             total_invitations,
             published_invitations,
+            total_wishes,
             paid_revenue_formatted => subscription::format_idr(paid_revenue),
             success_tx_count,
+            managed_users,
             recent_transactions,
         },
     ))

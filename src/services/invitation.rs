@@ -10,7 +10,8 @@ use laravel::validation::InvalidInput;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Event, GalleryPhoto, GiftAccount, Invitation, LoveStory, Template, User};
+use crate::models::{Event, GalleryPhoto, GiftAccount, Invitation, LoveStory, Template, User, Wish};
+pub use crate::services::wish::{PublicWishItem as RenderWish, WishesSummary};
 use crate::services::{subscription, theme_config};
 
 pub const RESERVED_SLUGS: &[&str] = &[
@@ -169,13 +170,6 @@ pub struct RenderGalleryPhoto {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct RenderWish {
-    pub name: String,
-    pub attendance: String,
-    pub message: String,
-}
-
-#[derive(Clone, Debug, Serialize)]
 pub struct InvitationRenderData {
     pub guest_name: String,
     pub groom_name: String,
@@ -192,6 +186,8 @@ pub struct InvitationRenderData {
     pub love_story: Vec<RenderLoveStory>,
     pub gift_info: Vec<GiftAccount>,
     pub gallery: Vec<RenderGalleryPhoto>,
+    pub wishes_auto_approve: bool,
+    pub wishes_summary: WishesSummary,
     pub wishes: Vec<RenderWish>,
 }
 
@@ -1436,16 +1432,24 @@ pub fn dummy_invitation_data() -> InvitationRenderData {
             },
         ],
         gallery: Vec::new(),
+        wishes_auto_approve: true,
+        wishes_summary: WishesSummary::sample(),
         wishes: vec![
             RenderWish {
+                id: 1,
                 name: "Nadia Putri".to_owned(),
-                attendance: "Hadir".to_owned(),
+                attendance: Wish::ATTENDANCE_HADIR.to_owned(),
+                attendance_label: "Hadir".to_owned(),
                 message: "Selamat menempuh hidup baru Dina & Raka! Semoga sakinah mawaddah warahmah.".to_owned(),
+                created_at_label: "Baru saja".to_owned(),
             },
             RenderWish {
+                id: 2,
                 name: "Bima Sakti".to_owned(),
-                attendance: "Hadir".to_owned(),
+                attendance: Wish::ATTENDANCE_HADIR.to_owned(),
+                attendance_label: "Hadir".to_owned(),
                 message: "Lancar sampai hari H, doa terbaik untuk keluarga kecil kalian nanti.".to_owned(),
+                created_at_label: "1 jam lalu".to_owned(),
             },
         ],
     }
@@ -1537,6 +1541,7 @@ pub async fn build_render_data(
     }
 
     let cleaned_guest = sanitize_guest_name(guest_name);
+    let wall_page = crate::services::wish::load_wall_page(invitation.id, 1).await?;
 
     Ok(InvitationRenderData {
         guest_name: if cleaned_guest.is_empty() {
@@ -1583,7 +1588,9 @@ pub async fn build_render_data(
         love_story,
         gift_info,
         gallery,
-        wishes: fallback.wishes,
+        wishes_auto_approve: invitation.wishes_auto_approve,
+        wishes_summary: wall_page.summary,
+        wishes: wall_page.wishes,
     })
 }
 
@@ -1798,12 +1805,15 @@ fn looks_like_ewallet(provider: &str) -> bool {
         .any(|wallet| lower.contains(&wallet.to_ascii_lowercase()))
 }
 
+pub fn strip_html_tags(raw: &str) -> String {
+    strip_tags_regex().replace_all(raw, "").into_owned()
+}
+
 fn sanitize_guest_name(raw: Option<&str>) -> String {
     let Some(val) = raw else {
         return String::new();
     };
-    let stripped = strip_tags_regex().replace_all(val, "");
-    stripped.trim().chars().take(80).collect()
+    strip_html_tags(val).trim().chars().take(80).collect()
 }
 
 fn indonesian_month_name(month: i8) -> &'static str {

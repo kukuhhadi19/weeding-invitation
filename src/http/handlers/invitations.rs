@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::models::{Category, Event, GalleryPhoto, GiftAccount, Invitation, InvitationPolicy, Template, User};
-use crate::services::{gallery, invitation as invitation_service, subscription, theme_config};
+use crate::services::{gallery, invitation as invitation_service, subscription, theme_config, wish};
 
 #[derive(Serialize)]
 struct InvitationListItem {
@@ -22,6 +22,8 @@ struct InvitationListItem {
     is_premium: bool,
     events_count: usize,
     gallery_count: usize,
+    wishes_count: usize,
+    pending_wishes_count: usize,
     public_url: String,
     updated_label: String,
     published_label: Option<String>,
@@ -216,6 +218,20 @@ pub struct UpdateCaptionInput {
     caption: Option<String>,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct WishesModeInput {
+    #[serde(default)]
+    auto_approve: Option<bool>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct WishVisibilityInput {
+    #[serde(default)]
+    is_visible: Option<bool>,
+}
+
 pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
     let quota = subscription::get_quota_summary(&user, None).await?;
     let invitations_db = Invitation::query()
@@ -244,6 +260,8 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
             .count()
             .await?;
 
+        let (wishes_count, pending_wishes_count) = wish::invitation_wish_counts(inv.id).await?;
+
         items.push(InvitationListItem {
             id: inv.id,
             slug: inv.slug.clone(),
@@ -256,6 +274,8 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
             is_premium: tpl.is_some_and(|t| t.is_premium),
             events_count: events_count as usize,
             gallery_count: gallery_count as usize,
+            wishes_count,
+            pending_wishes_count,
             public_url: invitation_service::public_url_for(&inv.slug, None),
             updated_label: invitation_service::format_timestamp_for_ui(inv.updated_at),
             published_label: inv.published_at.map(invitation_service::format_timestamp_for_ui),
@@ -400,10 +420,11 @@ pub async fn edit(
         .map(invitation_service::format_timestamp_for_ui);
 
     let active_tab = match query.tab.as_str() {
-        "events" | "story" | "gift" | "gallery" | "publish" => query.tab,
+        "events" | "story" | "gift" | "gallery" | "wishes" | "publish" => query.tab,
         _ => "couple".to_owned(),
     };
 
+    let wishes_moderation = wish::moderation_state(&invitation).await?;
     let music_presets: Vec<(&str, &str)> = invitation_service::MUSIC_PRESETS.to_vec();
 
     Ok(view(
@@ -419,6 +440,7 @@ pub async fn edit(
             gift_accounts,
             gallery_photos,
             gallery_quota,
+            wishes_moderation,
             hints,
             public_url,
             last_autosaved_label,
@@ -704,6 +726,109 @@ pub async fn delete_gallery_photo(
 
     Ok(Redirect::to(format!("/invitations/{id}/edit?tab=gallery"))
         .with("status", "Foto berhasil dihapus dari galeri.")
+        .into_response())
+}
+
+pub async fn update_wishes_mode(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: WishesModeInput = request.parse()?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let next_auto_approve = form.auto_approve.unwrap_or(!invitation.wishes_auto_approve);
+    wish::update_moderation_mode(&mut invitation, next_auto_approve).await?;
+
+    let state = wish::moderation_state(&invitation).await?;
+    let msg = if next_auto_approve {
+        "Mode moderasi diubah ke Auto-Approve (ucapan baru langsung tampil)."
+    } else {
+        "Mode moderasi diubah ke Moderasi Manual (ucapan baru menunggu persetujuan)."
+    };
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "message": msg,
+            "state": state,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=wishes"))
+        .with("status", msg)
+        .into_response())
+}
+
+pub async fn update_wish_visibility(
+    user: Authenticated<User>,
+    Params((id, wish_id)): Params<(i64, i64)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: WishVisibilityInput = request.parse()?;
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let target_wish = crate::models::Wish::find_or_fail(wish_id).await?;
+    if target_wish.invitation_id != invitation.id {
+        laravel::abort!(404);
+    }
+
+    let next_visible = form.is_visible.unwrap_or(!target_wish.is_visible);
+    let updated = wish::set_wish_visibility(&invitation, wish_id, next_visible).await?;
+    let state = wish::moderation_state(&invitation).await?;
+    let msg = if updated.is_visible {
+        "Ucapan tamu ditampilkan di halaman publik."
+    } else {
+        "Ucapan tamu berhasil disembunyikan."
+    };
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "message": msg,
+            "wish": wish::to_moderation_item(&updated),
+            "state": state,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=wishes"))
+        .with("status", msg)
+        .into_response())
+}
+
+pub async fn delete_wish(
+    user: Authenticated<User>,
+    Params((id, wish_id)): Params<(i64, i64)>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+
+    let invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    wish::delete_wish(&invitation, wish_id).await?;
+    let state = wish::moderation_state(&invitation).await?;
+    let msg = "Ucapan tamu berhasil dihapus permanen.";
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "message": msg,
+            "state": state,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=wishes"))
+        .with("status", msg)
         .into_response())
 }
 

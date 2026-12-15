@@ -3,7 +3,7 @@ use laravel::view::View;
 use serde::Serialize;
 
 use crate::models::{Invitation, Template, User};
-use crate::services::{invitation as invitation_service, subscription};
+use crate::services::{invitation as invitation_service, subscription, wish};
 
 #[derive(Serialize)]
 struct DashboardInvitationCard {
@@ -13,6 +13,8 @@ struct DashboardInvitationCard {
     groom_name: String,
     bride_name: String,
     template_name: String,
+    wishes_count: usize,
+    pending_wishes_count: usize,
     public_url: String,
     updated_label: String,
 }
@@ -33,29 +35,29 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<View> {
 
     let templates = Template::all().await?;
 
-    let recent_invitations: Vec<DashboardInvitationCard> = all_invitations
-        .into_iter()
-        .take(5)
-        .map(|inv| {
-            let template_name = templates
-                .iter()
-                .find(|t| t.id == inv.template_id)
-                .map_or_else(|| "Template".to_owned(), |t| t.name.clone());
-            let public_url = invitation_service::public_url_for(&inv.slug, None);
-            let updated_label = invitation_service::format_timestamp_for_ui(inv.updated_at);
+    let mut recent_invitations = Vec::new();
+    for inv in all_invitations.into_iter().take(5) {
+        let template_name = templates
+            .iter()
+            .find(|t| t.id == inv.template_id)
+            .map_or_else(|| "Template".to_owned(), |t| t.name.clone());
+        let public_url = invitation_service::public_url_for(&inv.slug, None);
+        let updated_label = invitation_service::format_timestamp_for_ui(inv.updated_at);
+        let (wishes_count, pending_wishes_count) = wish::invitation_wish_counts(inv.id).await?;
 
-            DashboardInvitationCard {
-                id: inv.id,
-                slug: inv.slug,
-                status: inv.status,
-                groom_name: inv.groom_name,
-                bride_name: inv.bride_name,
-                template_name,
-                public_url,
-                updated_label,
-            }
-        })
-        .collect();
+        recent_invitations.push(DashboardInvitationCard {
+            id: inv.id,
+            slug: inv.slug,
+            status: inv.status,
+            groom_name: inv.groom_name,
+            bride_name: inv.bride_name,
+            template_name,
+            wishes_count,
+            pending_wishes_count,
+            public_url,
+            updated_label,
+        });
+    }
 
     Ok(view(
         "dashboard",

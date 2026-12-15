@@ -1,0 +1,131 @@
+{% extends "layouts.app" %}
+
+{% block title %}Manajemen User{% endblock %}
+
+{% block header %}
+<h1 class="text-base sm:text-lg font-bold text-[#080C1A]">Manajemen Pengguna Platform</h1>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filter & Search Bar -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap gap-2 text-xs">
+            <a
+                href="{{ url('/admin/users?status=all' ~ ('&q=' ~ search|urlencode if search else '')) }}"
+                class="px-3.5 py-2 rounded-xl font-bold {{ 'bg-[#165DFF] text-white' if status_filter == 'all' else 'bg-[#EFF2F7] text-[#6A7686]' }}"
+            >
+                Semua ({{ end_users_total }})
+            </a>
+            <a
+                href="{{ url('/admin/users?status=active' ~ ('&q=' ~ search|urlencode if search else '')) }}"
+                class="px-3.5 py-2 rounded-xl font-bold {{ 'bg-[#30B22D] text-white' if status_filter == 'active' else 'bg-[#EFF2F7] text-[#6A7686]' }}"
+            >
+                Aktif ({{ active_total }})
+            </a>
+            <a
+                href="{{ url('/admin/users?status=inactive' ~ ('&q=' ~ search|urlencode if search else '')) }}"
+                class="px-3.5 py-2 rounded-xl font-bold {{ 'bg-[#ED6B60] text-white' if status_filter == 'inactive' else 'bg-[#EFF2F7] text-[#6A7686]' }}"
+            >
+                Nonaktif ({{ inactive_total }})
+            </a>
+        </div>
+
+        <form method="GET" action="{{ url('/admin/users') }}" class="flex items-center gap-2">
+            <input type="hidden" name="status" value="{{ status_filter }}">
+            <input
+                type="text"
+                name="q"
+                value="{{ search }}"
+                placeholder="Cari nama atau email..."
+                class="w-full sm:w-64 rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#165DFF]"
+            >
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#080C1A] text-white text-xs font-bold cursor-pointer">
+                Cari
+            </button>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        {% if users|length == 0 %}
+            <div class="p-10 text-center text-xs text-[#6A7686]">
+                Tidak ada pengguna yang sesuai dengan filter pencarian.
+            </div>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#EFF2F7]/60 text-[11px] font-bold uppercase tracking-wider text-[#6A7686] border-b border-[#F3F4F3]">
+                            <th class="px-5 py-3.5">Pengguna</th>
+                            <th class="px-5 py-3.5">Paket Langganan</th>
+                            <th class="px-5 py-3.5">Undangan</th>
+                            <th class="px-5 py-3.5">Email</th>
+                            <th class="px-5 py-3.5">Status Akun</th>
+                            <th class="px-5 py-3.5">Terdaftar</th>
+                            <th class="px-5 py-3.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3F4F3]">
+                        {% for u in users %}
+                            <tr>
+                                <td class="px-5 py-3.5">
+                                    <p class="font-bold text-[#080C1A]">{{ u.name }}</p>
+                                    <p class="text-[11px] text-[#6A7686]">{{ u.email }}</p>
+                                </td>
+                                <td class="px-5 py-3.5 font-semibold">{{ u.tier_name }}</td>
+                                <td class="px-5 py-3.5">{{ u.published_count }} aktif / {{ u.invitations_count }} total</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-[#165DFF]/10 text-[#165DFF]' if u.is_verified else 'bg-slate-200 text-[#6A7686]' }}">
+                                        {{ 'Terverifikasi' if u.is_verified else 'Belum Verifikasi' }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if u.is_active else 'bg-[#ED6B60]/15 text-[#C0392B]' }}">
+                                        {{ 'Aktif' if u.is_active else 'Nonaktif' }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-[#6A7686]">{{ u.created_at_label }}</td>
+                                <td class="px-5 py-3.5">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="{{ url('/admin/users/' ~ u.id) }}" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 font-bold text-[#080C1A]">
+                                            View
+                                        </a>
+                                        <form method="POST" action="{{ url('/admin/users/' ~ u.id ~ '/toggle-active') }}">
+                                            {{ csrf_field() }}
+                                            <button
+                                                type="submit"
+                                                class="px-3 py-1.5 rounded-xl font-bold cursor-pointer {{ 'bg-[#ED6B60]/10 hover:bg-[#ED6B60]/20 text-[#C0392B]' if u.is_active else 'bg-[#30B22D]/15 hover:bg-[#30B22D]/25 text-[#228B22]' }}"
+                                            >
+                                                {{ 'Nonaktifkan' if u.is_active else 'Aktifkan' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages > 1 %}
+                <div class="p-4 border-t border-[#F3F4F3] flex items-center justify-between text-xs">
+                    <p class="text-[#6A7686]">Halaman {{ current_page }} dari {{ total_pages }} ({{ total_filtered }} pengguna)</p>
+                    <div class="flex items-center gap-2">
+                        {% if has_prev %}
+                            <a href="{{ url('/admin/users?status=' ~ status_filter ~ '&page=' ~ prev_page ~ ('&q=' ~ search|urlencode if search else '')) }}" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] font-bold text-[#080C1A]">
+                                &larr; Sebelumnya
+                            </a>
+                        {% endif %}
+                        {% if has_next %}
+                            <a href="{{ url('/admin/users?status=' ~ status_filter ~ '&page=' ~ next_page ~ ('&q=' ~ search|urlencode if search else '')) }}" class="px-3 py-1.5 rounded-xl bg-[#165DFF] font-bold text-white">
+                                Berikutnya &rarr;
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

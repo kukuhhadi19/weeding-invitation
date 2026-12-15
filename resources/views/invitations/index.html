@@ -61,6 +61,13 @@
                             <span>&bull;</span>
                             <span>{{ inv.gallery_count }} foto galeri</span>
                             <span>&bull;</span>
+                            <span>{{ inv.wishes_count }} ucapan</span>
+                            {% if inv.pending_wishes_count > 0 %}
+                                <span class="px-2 py-0.5 rounded-full bg-[#FED71F]/30 text-[#7A5900] text-[10px] font-bold">
+                                    {{ inv.pending_wishes_count }} menunggu moderasi
+                                </span>
+                            {% endif %}
+                            <span>&bull;</span>
                             <span>/{{ inv.slug }}</span>
                         </div>
 
@@ -78,9 +85,12 @@
                     </div>
 
                     <div class="pt-3 border-t border-[#F3F4F3] flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ url('/invitations/' ~ inv.id ~ '/edit') }}" class="px-3.5 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs font-bold">
                                 Buka Editor
+                            </a>
+                            <a href="{{ url('/invitations/' ~ inv.id ~ '/edit?tab=wishes') }}" class="px-3 py-2 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A]">
+                                Ucapan ({{ inv.wishes_count }})
                             </a>
                             <a href="{{ url('/invitations/' ~ inv.id ~ '/render') }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 text-xs font-bold text-[#080C1A]">
                                 Preview

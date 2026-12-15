@@ -30,6 +30,11 @@
                     {{ session("status") }}
                 </div>
             {% endif %}
+            {% if session("error") %}
+                <div class="rounded-2xl bg-[#ED6B60]/10 border border-[#ED6B60]/30 px-4 py-3 text-xs font-medium text-[#C0392B]">
+                    {{ session("error") }}
+                </div>
+            {% endif %}
 
             {% block content %}{% endblock %}
         </div>

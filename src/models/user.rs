@@ -19,6 +19,8 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     #[default]
     pub role: String,
+    #[default]
+    pub is_active: bool,
     pub subscription_tier_id: Option<i64>,
     pub subscription_expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -39,6 +41,10 @@ impl User {
 
     pub fn is_user(&self) -> bool {
         self.role == "user"
+    }
+
+    pub fn is_account_active(&self) -> bool {
+        self.is_active
     }
 }
 
@@ -68,6 +74,7 @@ impl UserFactory {
             email_verified_at: laravel::now(),
             password: "Password123",
             role: "user",
+            is_active: true,
         })
     }
 

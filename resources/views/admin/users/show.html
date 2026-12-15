@@ -1,0 +1,134 @@
+{% extends "layouts.app" %}
+
+{% block title %}Detail User — {{ target.name }}{% endblock %}
+
+{% block header %}
+<div class="flex items-center gap-3">
+    <a href="{{ url('/admin/users') }}" class="text-xs font-bold text-[#6A7686] hover:text-[#080C1A]">&larr; Manajemen User</a>
+    <span class="text-slate-300">/</span>
+    <h1 class="text-sm sm:text-base font-bold text-[#080C1A]">{{ target.name }}</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- User Summary Card -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl font-bold text-[#080C1A]">{{ target.name }}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if target.is_active else 'bg-[#ED6B60]/15 text-[#C0392B]' }}">
+                    {{ 'Akun Aktif' if target.is_active else 'Akun Nonaktif' }}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-[#165DFF]/10 text-[#165DFF]' if is_verified else 'bg-slate-200 text-[#6A7686]' }}">
+                    {{ 'Email Terverifikasi' if is_verified else 'Belum Verifikasi' }}
+                </span>
+            </div>
+            <p class="text-xs text-[#6A7686]">{{ target.email }} &bull; Terdaftar {{ joined_at_label }}</p>
+            <p class="text-xs text-[#080C1A]">
+                Paket Saat Ini: <strong>{{ quota.tier.name }}</strong>
+                &bull; Kuota Undangan: <strong>{{ quota.used }} / {{ 'Unlimited' if quota.is_unlimited else quota.limit }}</strong>
+                {% if quota.expires_label %}
+                    &bull; Berlaku hingga {{ quota.expires_label }}
+                {% endif %}
+            </p>
+        </div>
+
+        {% if target.role != "admin" %}
+            <form method="POST" action="{{ url('/admin/users/' ~ target.id ~ '/toggle-active') }}">
+                {{ csrf_field() }}
+                <button
+                    type="submit"
+                    class="px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer {{ 'bg-[#ED6B60] hover:bg-red-600 text-white' if target.is_active else 'bg-[#30B22D] hover:bg-green-700 text-white' }}"
+                >
+                    {{ 'Nonaktifkan Akun' if target.is_active else 'Aktifkan Kembali Akun' }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+    <!-- User's Invitations -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        <div class="p-5 border-b border-[#F3F4F3]">
+            <h3 class="font-bold text-base text-[#080C1A]">Undangan Milik Pengguna ({{ invitations|length }})</h3>
+        </div>
+        {% if invitations|length == 0 %}
+            <div class="p-8 text-center text-xs text-[#6A7686]">Pengguna ini belum membuat undangan.</div>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#EFF2F7]/60 text-[11px] font-bold uppercase tracking-wider text-[#6A7686] border-b border-[#F3F4F3]">
+                            <th class="px-5 py-3">Mempelai</th>
+                            <th class="px-5 py-3">Slug</th>
+                            <th class="px-5 py-3">Status</th>
+                            <th class="px-5 py-3">Ucapan Tamu</th>
+                            <th class="px-5 py-3">Diperbarui</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3F4F3]">
+                        {% for inv in invitations %}
+                            <tr>
+                                <td class="px-5 py-3 font-bold">{{ inv.bride_name }} &amp; {{ inv.groom_name }}</td>
+                                <td class="px-5 py-3">
+                                    {% if inv.status == "published" %}
+                                        <a href="{{ inv.public_url }}" target="_blank" class="font-mono text-[#165DFF] hover:underline">/{{ inv.slug }}</a>
+                                    {% else %}
+                                        <span class="font-mono text-[#6A7686]">/{{ inv.slug }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if inv.status == 'published' else 'bg-[#FED71F]/25 text-[#7A5900]' }}">
+                                        {{ inv.status }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3">{{ inv.wishes_count }} ucapan</td>
+                                <td class="px-5 py-3 text-[#6A7686]">{{ inv.updated_label }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- User's Transactions -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        <div class="p-5 border-b border-[#F3F4F3]">
+            <h3 class="font-bold text-base text-[#080C1A]">Riwayat Transaksi Midtrans ({{ transactions|length }})</h3>
+        </div>
+        {% if transactions|length == 0 %}
+            <div class="p-8 text-center text-xs text-[#6A7686]">Belum ada riwayat transaksi.</div>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#EFF2F7]/60 text-[11px] font-bold uppercase tracking-wider text-[#6A7686] border-b border-[#F3F4F3]">
+                            <th class="px-5 py-3">Order ID</th>
+                            <th class="px-5 py-3">Paket</th>
+                            <th class="px-5 py-3">Nominal</th>
+                            <th class="px-5 py-3">Status</th>
+                            <th class="px-5 py-3">Waktu</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3F4F3]">
+                        {% for tx in transactions %}
+                            <tr>
+                                <td class="px-5 py-3 font-mono font-semibold">{{ tx.order_id }}</td>
+                                <td class="px-5 py-3 font-semibold">{{ tx.tier_name }}</td>
+                                <td class="px-5 py-3 font-bold">{{ tx.formatted_amount }}</td>
+                                <td class="px-5 py-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if tx.status == 'success' else 'bg-[#FED71F]/25 text-[#7A5900]' }}">
+                                        {{ tx.status }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3 text-[#6A7686]">{{ tx.created_at_label }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

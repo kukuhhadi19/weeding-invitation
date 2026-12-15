@@ -3,9 +3,9 @@ use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, dashboard, invitations, profile, subscription, templates, transactions, welcome,
+    admin, auth, dashboard, invitations, profile, subscription, templates, transactions, welcome, wishes,
 };
-use crate::http::middleware::{ensure_admin, ensure_within_invitation_quota};
+use crate::http::middleware::{ensure_active_user, ensure_admin, ensure_within_invitation_quota};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -28,7 +28,7 @@ pub fn routes(route: &mut Router) {
         route.post("/reset-password", auth::reset_password);
     });
 
-    route.middleware(Authenticate).group(|route| {
+    route.middleware((Authenticate, ensure_active_user)).group(|route| {
         route.post("/logout", auth::logout);
 
         route.get("/verify-email", auth::verification_notice);
@@ -48,49 +48,61 @@ pub fn routes(route: &mut Router) {
         route.delete("/profile", profile::destroy);
     });
 
-    route.middleware((Authenticate, RequireVerifiedEmail)).group(|route| {
-        route.get("/dashboard", dashboard::show);
+    route
+        .middleware((Authenticate, ensure_active_user, RequireVerifiedEmail))
+        .group(|route| {
+            route.get("/dashboard", dashboard::show);
 
-        route.get("/templates", templates::index);
-        route.get("/templates/{slug}/preview", templates::preview);
-        route.get("/templates/{slug}/render", templates::render);
+            route.get("/templates", templates::index);
+            route.get("/templates/{slug}/preview", templates::preview);
+            route.get("/templates/{slug}/render", templates::render);
 
-        route.get("/invitations", invitations::index);
-        route
-            .get("/invitations/create", invitations::create)
-            .middleware(ensure_within_invitation_quota);
-        route
-            .post("/invitations", invitations::store)
-            .middleware(ensure_within_invitation_quota);
-        route.get("/invitations/{id}/edit", invitations::edit);
-        route.patch("/invitations/{id}/couple", invitations::update_couple);
-        route.patch("/invitations/{id}/autosave", invitations::update_couple);
-        route.patch("/invitations/{id}/events", invitations::sync_events);
-        route.patch("/invitations/{id}/love-stories", invitations::sync_love_stories);
-        route.patch("/invitations/{id}/gifts", invitations::sync_gifts);
-        route.post("/invitations/{id}/gallery", invitations::upload_gallery);
-        route.patch("/invitations/{id}/gallery/reorder", invitations::reorder_gallery);
-        route.patch(
-            "/invitations/{id}/gallery/{photo}/caption",
-            invitations::update_gallery_caption,
-        );
-        route.delete("/invitations/{id}/gallery/{photo}", invitations::delete_gallery_photo);
-        route.post("/invitations/{id}/publish", invitations::publish);
-        route.post("/invitations/{id}/unpublish", invitations::unpublish);
-        route.delete("/invitations/{id}", invitations::destroy);
-        route.get("/invitations/{id}/render", invitations::render);
+            route.get("/invitations", invitations::index);
+            route
+                .get("/invitations/create", invitations::create)
+                .middleware(ensure_within_invitation_quota);
+            route
+                .post("/invitations", invitations::store)
+                .middleware(ensure_within_invitation_quota);
+            route.get("/invitations/{id}/edit", invitations::edit);
+            route.patch("/invitations/{id}/couple", invitations::update_couple);
+            route.patch("/invitations/{id}/autosave", invitations::update_couple);
+            route.patch("/invitations/{id}/events", invitations::sync_events);
+            route.patch("/invitations/{id}/love-stories", invitations::sync_love_stories);
+            route.patch("/invitations/{id}/gifts", invitations::sync_gifts);
+            route.post("/invitations/{id}/gallery", invitations::upload_gallery);
+            route.patch("/invitations/{id}/gallery/reorder", invitations::reorder_gallery);
+            route.patch(
+                "/invitations/{id}/gallery/{photo}/caption",
+                invitations::update_gallery_caption,
+            );
+            route.delete("/invitations/{id}/gallery/{photo}", invitations::delete_gallery_photo);
+            route.patch("/invitations/{id}/wishes/mode", invitations::update_wishes_mode);
+            route.patch(
+                "/invitations/{id}/wishes/{wish}/visibility",
+                invitations::update_wish_visibility,
+            );
+            route.delete("/invitations/{id}/wishes/{wish}", invitations::delete_wish);
+            route.post("/invitations/{id}/publish", invitations::publish);
+            route.post("/invitations/{id}/unpublish", invitations::unpublish);
+            route.delete("/invitations/{id}", invitations::destroy);
+            route.get("/invitations/{id}/render", invitations::render);
 
-        route.get("/subscription", subscription::show);
-        route.post("/subscription/checkout", subscription::checkout);
+            route.get("/subscription", subscription::show);
+            route.post("/subscription/checkout", subscription::checkout);
 
-        route.get("/transactions", transactions::index);
-    });
+            route.get("/transactions", transactions::index);
+        });
 
     route
-        .middleware((Authenticate, RequireVerifiedEmail, ensure_admin))
+        .middleware((Authenticate, ensure_active_user, RequireVerifiedEmail, ensure_admin))
         .prefix("/admin")
         .group(|route| {
             route.get("/dashboard", admin::dashboard::show);
+
+            route.get("/users", admin::users::index);
+            route.get("/users/{id}", admin::users::show);
+            route.post("/users/{id}/toggle-active", admin::users::toggle_active);
 
             route.get("/categories", admin::categories::index);
             route.post("/categories", admin::categories::store);
@@ -106,6 +118,10 @@ pub fn routes(route: &mut Router) {
             route.delete("/templates/{id}", admin::templates::destroy);
             route.get("/templates/{id}/preview", admin::templates::preview);
         });
+
+    // Public Wall of Wishes endpoints (before catch-all /{slug}).
+    route.get("/{slug}/wishes", wishes::index);
+    route.post("/{slug}/wishes", wishes::store);
 
     // Catch-all public wedding invitation route MUST remain last.
     route.get("/{slug}", invitations::public_show);

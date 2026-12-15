@@ -11,43 +11,113 @@
     <!-- KPI Row -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
-            <p class="text-xs font-medium text-[#6A7686]">Total Pendapatan Lunas</p>
+            <p class="text-xs font-medium text-[#6A7686]">Total Revenue Midtrans</p>
             <p class="text-2xl font-extrabold text-[#165DFF]">{{ paid_revenue_formatted }}</p>
             <p class="text-[11px] text-[#6A7686]">{{ success_tx_count }} transaksi sukses</p>
         </div>
         <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
-            <p class="text-xs font-medium text-[#6A7686]">Pengguna Terdaftar</p>
+            <p class="text-xs font-medium text-[#6A7686]">Total Users</p>
             <p class="text-2xl font-extrabold text-[#080C1A]">{{ total_users }}</p>
-            <p class="text-[11px] text-[#6A7686]">Akun end-user aktif</p>
+            <p class="text-[11px] text-[#6A7686]">{{ active_users }} aktif &bull; {{ inactive_users }} nonaktif</p>
+        </div>
+        <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
+            <p class="text-xs font-medium text-[#6A7686]">Undangan Aktif</p>
+            <p class="text-2xl font-extrabold text-[#30B22D]">{{ published_invitations }} <span class="text-sm font-semibold text-[#6A7686]">/ {{ total_invitations }}</span></p>
+            <p class="text-[11px] text-[#6A7686]">{{ total_wishes }} ucapan tamu terkumpul</p>
         </div>
         <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
             <p class="text-xs font-medium text-[#6A7686]">Template Studio</p>
             <p class="text-2xl font-extrabold text-[#080C1A]">{{ active_templates }} / {{ total_templates }}</p>
             <p class="text-[11px] text-[#6A7686]">{{ total_categories }} kategori tersedia</p>
         </div>
-        <div class="bg-white rounded-3xl border border-[#F3F4F3] p-5 space-y-1">
-            <p class="text-xs font-medium text-[#6A7686]">Undangan Dibuat</p>
-            <p class="text-2xl font-extrabold text-[#30B22D]">{{ published_invitations }} / {{ total_invitations }}</p>
-            <p class="text-[11px] text-[#6A7686]">Terpublikasi / Total</p>
-        </div>
     </div>
 
     <!-- Quick Links -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="{{ url('/admin/categories') }}" class="bg-white rounded-3xl border border-[#F3F4F3] hover:border-[#165DFF] p-6 flex items-center justify-between transition-colors">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="{{ url('/admin/users') }}" class="bg-white rounded-3xl border border-[#F3F4F3] hover:border-[#165DFF] p-6 flex items-center justify-between gap-3 transition-colors">
             <div class="space-y-1">
-                <h2 class="font-bold text-base text-[#080C1A]">Kelola Kategori Template</h2>
-                <p class="text-xs text-[#6A7686]">Tambah, edit urutan, atau nonaktifkan kategori tema undangan.</p>
+                <h2 class="font-bold text-base text-[#080C1A]">Manajemen User</h2>
+                <p class="text-xs text-[#6A7686]">Lihat profil pengguna, undangan, atau nonaktifkan akun.</p>
             </div>
-            <span class="px-3.5 py-2 rounded-xl bg-[#EFF2F7] text-xs font-bold text-[#165DFF]">Buka &rarr;</span>
+            <span class="shrink-0 px-3.5 py-2 rounded-xl bg-[#EFF2F7] text-xs font-bold text-[#165DFF]">Kelola &rarr;</span>
         </a>
-        <a href="{{ url('/admin/templates') }}" class="bg-white rounded-3xl border border-[#F3F4F3] hover:border-[#165DFF] p-6 flex items-center justify-between transition-colors">
+        <a href="{{ url('/admin/categories') }}" class="bg-white rounded-3xl border border-[#F3F4F3] hover:border-[#165DFF] p-6 flex items-center justify-between gap-3 transition-colors">
+            <div class="space-y-1">
+                <h2 class="font-bold text-base text-[#080C1A]">Kategori Template</h2>
+                <p class="text-xs text-[#6A7686]">Tambah, edit urutan, atau nonaktifkan kategori tema.</p>
+            </div>
+            <span class="shrink-0 px-3.5 py-2 rounded-xl bg-[#EFF2F7] text-xs font-bold text-[#165DFF]">Buka &rarr;</span>
+        </a>
+        <a href="{{ url('/admin/templates') }}" class="bg-white rounded-3xl border border-[#F3F4F3] hover:border-[#165DFF] p-6 flex items-center justify-between gap-3 transition-colors">
             <div class="space-y-1">
                 <h2 class="font-bold text-base text-[#080C1A]">Template Studio &amp; Warna</h2>
-                <p class="text-xs text-[#6A7686]">Rancang tema terkunci dengan Color Harmonics Recommender &amp; pratinjau langsung.</p>
+                <p class="text-xs text-[#6A7686]">Rancang tema &amp; Color Harmonics Recommender.</p>
             </div>
-            <span class="px-3.5 py-2 rounded-xl bg-[#165DFF] text-xs font-bold text-white">Buka Studio &rarr;</span>
+            <span class="shrink-0 px-3.5 py-2 rounded-xl bg-[#165DFF] text-xs font-bold text-white">Studio &rarr;</span>
         </a>
+    </div>
+
+    <!-- User Management Overview Table -->
+    <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden">
+        <div class="p-5 border-b border-[#F3F4F3] flex items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-base text-[#080C1A]">Manajemen Pengguna Terbaru</h2>
+                <p class="text-xs text-[#6A7686]">Lihat detail akun dan kelola status aktif pengguna platform.</p>
+            </div>
+            <a href="{{ url('/admin/users') }}" class="text-xs font-bold text-[#165DFF] hover:underline">Lihat Semua ({{ total_users }}) &rarr;</a>
+        </div>
+        {% if managed_users|length == 0 %}
+            <div class="p-8 text-center text-xs text-[#6A7686]">Belum ada pengguna end-user yang terdaftar.</div>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#EFF2F7]/60 text-[11px] font-bold uppercase tracking-wider text-[#6A7686] border-b border-[#F3F4F3]">
+                            <th class="px-5 py-3">Pengguna</th>
+                            <th class="px-5 py-3">Paket</th>
+                            <th class="px-5 py-3">Undangan</th>
+                            <th class="px-5 py-3">Status</th>
+                            <th class="px-5 py-3">Terdaftar</th>
+                            <th class="px-5 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3F4F3]">
+                        {% for u in managed_users %}
+                            <tr>
+                                <td class="px-5 py-3">
+                                    <p class="font-bold text-[#080C1A]">{{ u.name }}</p>
+                                    <p class="text-[11px] text-[#6A7686]">{{ u.email }}</p>
+                                </td>
+                                <td class="px-5 py-3 font-semibold">{{ u.tier_name }}</td>
+                                <td class="px-5 py-3">{{ u.published_count }} aktif / {{ u.invitations_count }} total</td>
+                                <td class="px-5 py-3">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-[#30B22D]/15 text-[#228B22]' if u.is_active else 'bg-[#ED6B60]/15 text-[#C0392B]' }}">
+                                        {{ 'Aktif' if u.is_active else 'Nonaktif' }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3 text-[#6A7686]">{{ u.created_at_label }}</td>
+                                <td class="px-5 py-3">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="{{ url('/admin/users/' ~ u.id) }}" class="px-3 py-1.5 rounded-xl bg-[#EFF2F7] hover:bg-slate-200 font-bold text-[#080C1A]">
+                                            View
+                                        </a>
+                                        <form method="POST" action="{{ url('/admin/users/' ~ u.id ~ '/toggle-active') }}">
+                                            {{ csrf_field() }}
+                                            <button
+                                                type="submit"
+                                                class="px-3 py-1.5 rounded-xl font-bold cursor-pointer {{ 'bg-[#ED6B60]/10 hover:bg-[#ED6B60]/20 text-[#C0392B]' if u.is_active else 'bg-[#30B22D]/15 hover:bg-[#30B22D]/25 text-[#228B22]' }}"
+                                            >
+                                                {{ 'Nonaktifkan' if u.is_active else 'Aktifkan' }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
     </div>
 
     <!-- Recent Platform Transactions -->

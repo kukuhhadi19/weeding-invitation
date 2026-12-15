@@ -5,7 +5,7 @@ use laravel::storage;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Event, GalleryPhoto, LoveStory, Template, User};
+use crate::models::{Event, GalleryPhoto, LoveStory, Template, User, Wish};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GiftAccount {
@@ -52,6 +52,8 @@ pub struct Invitation {
     pub love_stories: HasMany<LoveStory>,
     #[has_many]
     pub gallery_photos: HasMany<GalleryPhoto>,
+    #[has_many]
+    pub wishes: HasMany<Wish>,
 }
 
 impl Invitation {

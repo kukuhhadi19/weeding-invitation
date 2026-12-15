@@ -18,14 +18,22 @@
     <!-- Top Status & Tabs Bar -->
     <div class="bg-white rounded-3xl border border-[#F3F4F3] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex flex-wrap gap-1.5">
-            {% for t in [('couple', '1. Mempelai & Musik'), ('events', '2. Acara & Peta'), ('story', '3. Kisah Cinta'), ('gift', '4. Amplop Digital'), ('gallery', '5. Galeri Foto'), ('publish', '6. Publikasi & Bagikan')] %}
+            {% for t in [('couple', '1. Mempelai & Musik'), ('events', '2. Acara & Peta'), ('story', '3. Kisah Cinta'), ('gift', '4. Amplop Digital'), ('gallery', '5. Galeri Foto'), ('wishes', '6. Ucapan & Moderasi'), ('publish', '7. Publikasi & Bagikan')] %}
                 <button
                     type="button"
                     @click="tab = '{{ t.0 }}'"
                     :class="tab === '{{ t.0 }}' ? 'bg-[#165DFF] text-white' : 'bg-[#EFF2F7] text-[#6A7686] hover:text-[#080C1A]'"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
-                    {{ t.1 }}
+                    <span>{{ t.1 }}</span>
+                    {% if t.0 == 'wishes' %}
+                        <span
+                            x-show="wishState.hidden_count > 0"
+                            x-cloak
+                            x-text="wishState.hidden_count"
+                            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FED71F] text-[#080C1A]"
+                        ></span>
+                    {% endif %}
                 </button>
             {% endfor %}
         </div>
@@ -335,7 +343,121 @@
                 </div>
             </div>
 
-            <!-- TAB 6: PUBLISH & SHARE -->
+            <!-- TAB 6: MODERASI UCAPAN TAMU -->
+            <div x-show="tab === 'wishes'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-base">Moderasi Ucapan &amp; Buku Tamu</h2>
+                        <p class="text-xs text-[#6A7686]">Kelola persetujuan ucapan baru dan sembunyikan atau hapus ucapan tamu yang tidak pantas.</p>
+                    </div>
+                    <span
+                        class="inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold"
+                        :class="wishState.wishes_auto_approve ? 'bg-[#30B22D]/15 text-[#228B22]' : 'bg-[#FED71F]/30 text-[#7A5900]'"
+                        x-text="wishState.wishes_auto_approve ? 'Auto-Approve Aktif' : 'Moderasi Manual Aktif'"
+                    ></span>
+                </div>
+
+                <!-- Mode Toggle Setting -->
+                <div class="rounded-2xl bg-[#EFF2F7] p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-[#080C1A]">Pengaturan Ucapan Baru dari Tamu</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            @click="setModerationMode(true)"
+                            :disabled="wishSaving"
+                            :class="wishState.wishes_auto_approve ? 'bg-white border-2 border-[#165DFF] text-[#080C1A] shadow-xs' : 'bg-white/60 border border-slate-200 text-[#6A7686] hover:bg-white'"
+                            class="p-3.5 rounded-xl text-left space-y-1 transition-all cursor-pointer disabled:opacity-60"
+                        >
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">Auto-Approve (Default)</span>
+                                <span x-show="wishState.wishes_auto_approve" class="text-[10px] font-bold text-[#165DFF]">DIPILIH</span>
+                            </div>
+                            <p class="text-[11px] leading-relaxed text-[#6A7686]">Semua ucapan baru langsung tayang di undangan publik setelah lolos filter kata kasar.</p>
+                        </button>
+                        <button
+                            type="button"
+                            @click="setModerationMode(false)"
+                            :disabled="wishSaving"
+                            :class="!wishState.wishes_auto_approve ? 'bg-white border-2 border-[#165DFF] text-[#080C1A] shadow-xs' : 'bg-white/60 border border-slate-200 text-[#6A7686] hover:bg-white'"
+                            class="p-3.5 rounded-xl text-left space-y-1 transition-all cursor-pointer disabled:opacity-60"
+                        >
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">Moderasi Manual</span>
+                                <span x-show="!wishState.wishes_auto_approve" class="text-[10px] font-bold text-[#165DFF]">DIPILIH</span>
+                            </div>
+                            <p class="text-[11px] leading-relaxed text-[#6A7686]">Ucapan baru ditahan dulu dan baru tampil di publik setelah Anda setujui.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary & Filter -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <button type="button" @click="wishFilter = 'all'" :class="wishFilter === 'all' ? 'bg-[#080C1A] text-white' : 'bg-[#EFF2F7] text-[#6A7686]'" class="px-3 py-1.5 rounded-xl font-semibold cursor-pointer">
+                            Semua (<span x-text="wishState.total"></span>)
+                        </button>
+                        <button type="button" @click="wishFilter = 'visible'" :class="wishFilter === 'visible' ? 'bg-[#30B22D] text-white' : 'bg-[#EFF2F7] text-[#6A7686]'" class="px-3 py-1.5 rounded-xl font-semibold cursor-pointer">
+                            Ditampilkan (<span x-text="wishState.visible_count"></span>)
+                        </button>
+                        <button type="button" @click="wishFilter = 'hidden'" :class="wishFilter === 'hidden' ? 'bg-[#FED71F] text-[#080C1A]' : 'bg-[#EFF2F7] text-[#6A7686]'" class="px-3 py-1.5 rounded-xl font-semibold cursor-pointer">
+                            Tersembunyi / Antrean (<span x-text="wishState.hidden_count"></span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Wish Moderation List -->
+                <div class="space-y-3">
+                    <template x-if="filteredWishes.length === 0">
+                        <div class="rounded-2xl bg-[#EFF2F7]/70 border border-[#F3F4F3] p-8 text-center text-xs text-[#6A7686]">
+                            Belum ada ucapan tamu pada kategori ini.
+                        </div>
+                    </template>
+
+                    <template x-for="item in filteredWishes" :key="item.id">
+                        <div class="rounded-2xl border border-[#F3F4F3] p-4 space-y-2.5 bg-white shadow-2xs">
+                            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                                <div class="space-y-0.5">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-sm text-[#080C1A]" x-text="item.guest_name"></span>
+                                        <span class="px-2 py-0.5 rounded-full bg-[#EFF2F7] text-[10px] font-semibold text-[#080C1A]" x-text="item.attendance_label"></span>
+                                        <span
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                            :class="item.is_visible ? 'bg-[#30B22D]/15 text-[#228B22]' : 'bg-[#FED71F]/30 text-[#7A5900]'"
+                                            x-text="item.is_visible ? 'Tampil' : 'Tersembunyi'"
+                                        ></span>
+                                    </div>
+                                    <p class="text-[11px] text-[#6A7686]" x-text="item.created_at_label"></p>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        @click="toggleWishVisibility(item)"
+                                        :disabled="wishSaving"
+                                        :class="item.is_visible ? 'bg-[#FED71F]/25 hover:bg-[#FED71F]/40 text-[#7A5900]' : 'bg-[#30B22D]/15 hover:bg-[#30B22D]/25 text-[#228B22]'"
+                                        class="px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                                        x-text="item.is_visible ? 'Sembunyikan' : 'Tampilkan / Setujui'"
+                                    ></button>
+                                    <button
+                                        type="button"
+                                        @click="deleteWishItem(item.id)"
+                                        :disabled="wishSaving"
+                                        class="px-3 py-1.5 rounded-xl bg-[#ED6B60]/10 hover:bg-[#ED6B60]/20 text-[#ED6B60] text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line" x-text="item.message"></p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- TAB 7: PUBLISH & SHARE -->
             <div x-show="tab === 'publish'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
                 <div>
                     <h2 class="font-bold text-base">Publikasi &amp; Bagikan Undangan</h2>
@@ -458,6 +580,15 @@ document.addEventListener('alpine:init', () => {
         gifts: {{ gift_accounts|js }},
         photos: {{ gallery_photos|js }},
         galleryQuota: {{ gallery_quota|js }},
+        wishFilter: 'all',
+        wishSaving: false,
+        wishState: {{ wishes_moderation|js }},
+        get filteredWishes() {
+            const items = Array.isArray(this.wishState.items) ? this.wishState.items : [];
+            if (this.wishFilter === 'visible') return items.filter(i => i.is_visible);
+            if (this.wishFilter === 'hidden') return items.filter(i => !i.is_visible);
+            return items;
+        },
         get previewUrl() {
             return '{{ url("/invitations/" ~ invitation.id ~ "/render") }}?v=' + this.previewSeed;
         },
@@ -600,6 +731,46 @@ document.addEventListener('alpine:init', () => {
             this.photos = this.photos.filter(p => p.id !== photoId);
             if (data.quota) this.galleryQuota = data.quota;
             this.feedbackMsg = 'Foto berhasil dihapus.';
+            this.refreshPreview();
+        },
+        async setModerationMode(autoApprove) {
+            if (this.wishSaving || this.wishState.wishes_auto_approve === autoApprove) return;
+            this.wishSaving = true;
+            const { ok, data } = await this.postJson(
+                '{{ url("/invitations/" ~ invitation.id ~ "/wishes/mode") }}',
+                'PATCH',
+                { auto_approve: autoApprove }
+            );
+            this.wishSaving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            if (data.state) this.wishState = data.state;
+            this.feedbackMsg = data.message || 'Pengaturan moderasi diperbarui.';
+            this.refreshPreview();
+        },
+        async toggleWishVisibility(item) {
+            if (this.wishSaving) return;
+            this.wishSaving = true;
+            const url = '{{ url("/invitations/" ~ invitation.id ~ "/wishes") }}/' + item.id + '/visibility';
+            const { ok, data } = await this.postJson(url, 'PATCH', { is_visible: !item.is_visible });
+            this.wishSaving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            if (data.state) this.wishState = data.state;
+            this.feedbackMsg = data.message || 'Status tampilan ucapan diperbarui.';
+            this.refreshPreview();
+        },
+        async deleteWishItem(wishId) {
+            if (!confirm('Hapus ucapan tamu ini secara permanen?') || this.wishSaving) return;
+            this.wishSaving = true;
+            const url = '{{ url("/invitations/" ~ invitation.id ~ "/wishes") }}/' + wishId;
+            const res = await fetch(url, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() }
+            });
+            const data = await res.json().catch(() => ({}));
+            this.wishSaving = false;
+            if (!res.ok) { this.applyErrors(data); return; }
+            if (data.state) this.wishState = data.state;
+            this.feedbackMsg = data.message || 'Ucapan tamu berhasil dihapus.';
             this.refreshPreview();
         }
     }));

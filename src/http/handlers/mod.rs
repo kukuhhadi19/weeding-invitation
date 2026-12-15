@@ -8,3 +8,4 @@ pub mod subscription;
 pub mod templates;
 pub mod transactions;
 pub mod welcome;
+pub mod wishes;

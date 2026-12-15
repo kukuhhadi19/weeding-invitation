@@ -124,26 +124,7 @@
     {% include "invitation-templates.partials.digital-gift" %}
 
     <!-- Wishes -->
-    <section class="space-y-3 pb-4">
-        <h3 class="inv-heading text-xl sm:text-2xl font-bold text-center" style="color: var(--inv-primary);">Ucapan &amp; Doa</h3>
-        {% if is_public_view %}
-            <div class="rounded-2xl bg-white p-5 border text-center text-xs sm:text-sm text-slate-600" style="border-color: var(--inv-secondary);">
-                Buku tamu &amp; ucapan doa dari para tamu undangan akan tersedia segera.
-            </div>
-        {% else %}
-            <div class="space-y-2.5">
-                {% for wish in data.wishes %}
-                    <div class="rounded-xl bg-white p-3.5 border text-xs space-y-1" style="border-color: var(--inv-secondary);">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-slate-900">{{ wish.name }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background-color: var(--inv-secondary); color: var(--inv-primary);">{{ wish.attendance }}</span>
-                        </div>
-                        <p class="text-slate-600 leading-relaxed">{{ wish.message }}</p>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    </section>
+    {% include "invitation-templates.partials.wishes" %}
 
     <footer class="pt-4 border-t text-center text-[11px] text-slate-500 space-y-1" style="border-color: var(--inv-secondary);">
         <p>{{ data.bride_name }} &amp; {{ data.groom_name }}</p>

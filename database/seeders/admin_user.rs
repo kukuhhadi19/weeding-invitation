@@ -18,6 +18,7 @@ pub async fn admin_user() -> laravel::Result<()> {
             password: "Password123#",
             email_verified_at: laravel::now(),
             role: "admin",
+            is_active: true,
             subscription_tier_id: enterprise_id,
             ..
         }),
