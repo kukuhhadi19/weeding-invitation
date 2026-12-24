@@ -19,6 +19,7 @@ pub async fn templates() -> laravel::Result<()> {
             "klasik",
             "invitation-templates.classic-floral",
             false,
+            "/images/templates/classic-floral-ivory.jpg",
             ThemeConfig {
                 primary_color: "#8B5E3C".to_owned(),
                 secondary_color: "#F5E6D3".to_owned(),
@@ -38,6 +39,7 @@ pub async fn templates() -> laravel::Result<()> {
             "minimalis",
             "invitation-templates.modern-minimalist",
             false,
+            "/images/templates/modern-minimalist-nordic.jpg",
             ThemeConfig {
                 primary_color: "#165DFF".to_owned(),
                 secondary_color: "#EFF2F7".to_owned(),
@@ -57,6 +59,7 @@ pub async fn templates() -> laravel::Result<()> {
             "adat-tradisional",
             "invitation-templates.adat-nusantara",
             true,
+            "/images/templates/kirana-adat-nusantara.jpg",
             ThemeConfig {
                 primary_color: "#7C2D12".to_owned(),
                 secondary_color: "#FEF3C7".to_owned(),
@@ -76,6 +79,7 @@ pub async fn templates() -> laravel::Result<()> {
             "floral",
             "invitation-templates.rustic-garden",
             true,
+            "/images/templates/rustic-botanical-sage.jpg",
             ThemeConfig {
                 primary_color: "#2F5D50".to_owned(),
                 secondary_color: "#ECFDF5".to_owned(),
@@ -91,7 +95,7 @@ pub async fn templates() -> laravel::Result<()> {
         ),
     ];
 
-    for (name, slug, category_slug, blade_path, is_premium, theme_config) in specs {
+    for (name, slug, category_slug, blade_path, is_premium, thumbnail_path, theme_config) in specs {
         let category = all_categories
             .iter()
             .find(|cat| cat.slug == category_slug)
@@ -105,6 +109,7 @@ pub async fn templates() -> laravel::Result<()> {
                 name,
                 template_key,
                 blade_path,
+                thumbnail_path: Some(thumbnail_path.to_owned()),
                 is_premium,
                 is_active: true,
                 theme_config,

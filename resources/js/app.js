@@ -57,45 +57,166 @@ Alpine.data('invitationCountdown', (targetIso, initialStatus) => ({
     },
 }));
 
-Alpine.data('invitationMusic', (musicUrl) => ({
+let ytApiPromise = null;
+
+function ensureYouTubeIframeApi() {
+    if (window.YT && typeof window.YT.Player === 'function') {
+        return Promise.resolve(window.YT);
+    }
+    if (ytApiPromise) {
+        return ytApiPromise;
+    }
+
+    ytApiPromise = new Promise((resolve) => {
+        const previousReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+            if (typeof previousReady === 'function') {
+                previousReady();
+            }
+            resolve(window.YT);
+        };
+
+        if (!document.querySelector('script[data-youtube-iframe-api]')) {
+            const script = document.createElement('script');
+            script.src = 'https://www.youtube.com/iframe_api';
+            script.async = true;
+            script.dataset.youtubeIframeApi = 'true';
+            document.head.appendChild(script);
+        }
+    });
+
+    return ytApiPromise;
+}
+
+Alpine.data('invitationMusic', (musicUrl, youtubeId) => ({
     playing: false,
     muted: true,
-    toggle() {
+    ytPlayer: null,
+    ytReady: false,
+    pendingPlay: false,
+    errorNote: '',
+    isYouTube: Boolean(youtubeId),
+    mountYouTube() {
+        if (!youtubeId || this.ytPlayer || !this.$refs.ytContainer) return;
+        if (!window.YT || typeof window.YT.Player !== 'function') return;
+
+        this.ytPlayer = new window.YT.Player(this.$refs.ytContainer, {
+            width: '256',
+            height: '144',
+            videoId: youtubeId,
+            playerVars: {
+                autoplay: 0,
+                controls: 0,
+                disablekb: 1,
+                fs: 0,
+                loop: 1,
+                playlist: youtubeId,
+                modestbranding: 1,
+                playsinline: 1,
+                rel: 0,
+                origin: window.location.origin,
+            },
+            events: {
+                onReady: () => {
+                    this.ytReady = true;
+                    if (this.pendingPlay) {
+                        this.pendingPlay = false;
+                        this.play();
+                    }
+                },
+                onStateChange: (event) => {
+                    if (!window.YT || !window.YT.PlayerState) return;
+                    if (event.data === window.YT.PlayerState.PLAYING) {
+                        this.playing = true;
+                        this.errorNote = '';
+                    } else if (
+                        event.data === window.YT.PlayerState.PAUSED ||
+                        event.data === window.YT.PlayerState.ENDED
+                    ) {
+                        this.playing = false;
+                    }
+                },
+                onError: (event) => {
+                    this.playing = false;
+                    this.pendingPlay = false;
+                    if (event.data === 101 || event.data === 150) {
+                        this.errorNote = 'Video YouTube ini menonaktifkan pemutaran embed di luar YouTube.';
+                    } else {
+                        this.errorNote = 'Audio YouTube gagal dimuat atau video tidak tersedia.';
+                    }
+                },
+            },
+        });
+    },
+    play() {
+        if (!musicUrl) return;
+        if (this.isYouTube) {
+            this.errorNote = '';
+            if (!this.ytReady || !this.ytPlayer) {
+                this.pendingPlay = true;
+                ensureYouTubeIframeApi().then(() => this.mountYouTube());
+                return;
+            }
+            try {
+                this.ytPlayer.unMute();
+                this.ytPlayer.setVolume(100);
+                this.ytPlayer.playVideo();
+            } catch {
+                this.errorNote = 'Klik Putar Musik untuk memulai audio YouTube.';
+            }
+            return;
+        }
+
         const audio = this.$refs.audio;
-        if (!audio || !musicUrl) return;
-        if (audio.paused) {
-            audio.muted = false;
-            this.muted = false;
-            audio
-                .play()
-                .then(() => {
-                    this.playing = true;
-                })
-                .catch(() => {});
-        } else {
-            audio.pause();
+        if (!audio) return;
+        audio.muted = false;
+        this.muted = false;
+        audio
+            .play()
+            .then(() => {
+                this.playing = true;
+            })
+            .catch(() => {});
+    },
+    pause() {
+        if (this.isYouTube) {
+            this.pendingPlay = false;
+            if (this.ytReady && this.ytPlayer && typeof this.ytPlayer.pauseVideo === 'function') {
+                this.ytPlayer.pauseVideo();
+            }
             this.playing = false;
+            return;
+        }
+
+        const audio = this.$refs.audio;
+        if (!audio) return;
+        audio.pause();
+        this.playing = false;
+    },
+    toggle() {
+        if (this.playing || this.pendingPlay) {
+            this.pause();
+        } else {
+            this.play();
+        }
+    },
+    destroy() {
+        if (this.ytPlayer && typeof this.ytPlayer.destroy === 'function') {
+            this.ytPlayer.destroy();
+            this.ytPlayer = null;
         }
     },
     init() {
-        const audio = this.$refs.audio;
-        if (!audio || !musicUrl) return;
-        const unlock = () => {
-            if (!this.playing) {
-                audio.muted = false;
-                this.muted = false;
-                audio
-                    .play()
-                    .then(() => {
-                        this.playing = true;
-                    })
-                    .catch(() => {});
-            }
-            window.removeEventListener('pointerdown', unlock);
-        };
+        if (!musicUrl) return;
+        if (this.isYouTube) {
+            ensureYouTubeIframeApi().then(() => this.mountYouTube());
+        }
+
         document.addEventListener('click', (e) => {
             if (e.target && e.target.closest('[data-open-invitation]')) {
-                unlock();
+                if (!this.playing) {
+                    this.play();
+                }
             }
         });
     },

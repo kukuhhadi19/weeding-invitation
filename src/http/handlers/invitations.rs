@@ -314,11 +314,7 @@ pub async fn create(user: Authenticated<User>, Query(query): Query<CreateInvitat
                 .find(|c| c.id == tpl.category_id)
                 .map_or_else(|| "Koleksi".to_owned(), |c| c.name.clone());
             let is_locked = tpl.is_premium && !can_use_premium;
-            let thumbnail_url = tpl
-                .thumbnail_path
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .map(|p| format!("/storage/{}", p.trim_start_matches('/')));
+            let thumbnail_url = theme_config::public_thumbnail_url(tpl.thumbnail_path.as_deref());
 
             SelectableTemplateCard {
                 id: tpl.id,
@@ -912,8 +908,10 @@ async fn render_invitation_view(
 ) -> laravel::Result<View> {
     let resolved_theme = theme_config::resolve_for_render(&template.theme_config);
     let data = invitation_service::build_render_data(invitation, guest_name).await?;
-    let music_url = invitation_service::resolve_music_url(invitation);
-    let music_enabled = music_url.is_some();
+    let resolved_music = invitation_service::resolve_music(invitation);
+    let music_enabled = resolved_music.is_some();
+    let music_url = resolved_music.as_ref().map(|m| m.url.clone());
+    let music_youtube_id = resolved_music.and_then(|m| m.youtube_video_id);
 
     let pair_label = format!("{} & {}", data.bride_nickname, data.groom_nickname);
     let page_title = format!("Undangan Pernikahan {pair_label}");
@@ -921,13 +919,11 @@ async fn render_invitation_view(
         "Kami mengundang Anda untuk menghadiri hari bahagia {} & {}.",
         data.bride_name, data.groom_name
     );
-    let og_image = data.gallery.first().map(|p| p.url.clone()).or_else(|| {
-        template
-            .thumbnail_path
-            .as_deref()
-            .filter(|s| !s.is_empty())
-            .map(|p| format!("/storage/{}", p.trim_start_matches('/')))
-    });
+    let og_image = data
+        .gallery
+        .first()
+        .map(|p| p.url.clone())
+        .or_else(|| theme_config::public_thumbnail_url(template.thumbnail_path.as_deref()));
 
     let css_vars = theme_config::css_variables_declaration(&resolved_theme);
     let pattern_css = theme_config::pattern_css(&resolved_theme);
@@ -949,6 +945,7 @@ async fn render_invitation_view(
             show_watermark,
             music_enabled,
             music_url,
+            music_youtube_id,
             page_title,
             og_description,
             og_image,

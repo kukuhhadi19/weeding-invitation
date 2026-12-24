@@ -42,7 +42,13 @@ pub async fn show(
     Query(SubscriptionQuery { order }): Query<SubscriptionQuery>,
 ) -> laravel::Result<View> {
     let midtrans_cfg = laravel::config().section::<MidtransConfig>().clone();
-    let quota = subscription::get_quota_summary(&user, None).await?;
+    let active_user = if !order.trim().is_empty() && midtrans_cfg.is_configured() {
+        let _ = midtrans::sync_order_by_id_for_user(&midtrans_cfg, user.id, &order).await;
+        User::find(user.id).await?.unwrap_or_else(|| (*user).clone())
+    } else {
+        (*user).clone()
+    };
+    let quota = subscription::get_quota_summary(&active_user, None).await?;
     let tiers_db = SubscriptionTier::query()
         .order_by(SubscriptionTier::price_monthly)
         .get()

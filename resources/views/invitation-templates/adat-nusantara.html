@@ -1,27 +1,92 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title|default('Kirana Adat Nusantara — Undangan') }}</title>
     {% include "invitation-templates.partials.theme-head" %}
+    <style>
+        .an-hero-bg {
+            background-color: var(--inv-primary);
+            background-image:
+                linear-gradient(180deg, rgba(38, 12, 5, 0.22) 0%, rgba(38, 12, 5, 0.14) 68%, rgba(44, 15, 6, 0.78) 100%),
+                url('/images/templates/kirana-adat-nusantara.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .an-canvas {
+            background-color: #fffcf5;
+            background-image:
+                radial-gradient(circle at 12% 14%, color-mix(in srgb, var(--inv-accent) 14%, transparent) 0%, transparent 34%),
+                radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--inv-accent) 12%, transparent) 0%, transparent 38%);
+        }
+        .an-arch-frame {
+            border-top-left-radius: 9999px;
+            border-top-right-radius: 9999px;
+            box-shadow:
+                0 0 0 1px color-mix(in srgb, var(--inv-accent) 80%, transparent),
+                0 0 0 8px rgba(32, 11, 5, 0.45),
+                0 0 0 9px color-mix(in srgb, var(--inv-accent) 48%, transparent),
+                0 30px 60px -15px rgba(0, 0, 0, 0.45);
+        }
+    </style>
 </head>
 <body class="inv-body min-h-screen flex flex-col items-center overflow-x-hidden">
-    <main class="inv-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-3xl min-h-screen shadow-2xl flex flex-col overflow-hidden">
-        <header class="px-6 sm:px-10 pt-10 pb-8 text-center" style="background-color: var(--inv-primary); color: var(--inv-secondary);">
-            <div class="inv-divider-arch border-2 px-5 sm:px-10 pt-10 pb-8 bg-black/15 space-y-3 max-w-2xl mx-auto" style="border-color: var(--inv-accent);">
-                <p class="text-[11px] uppercase tracking-[0.25em]" style="color: var(--inv-accent);">
-                    Pawiwahan Ageng
-                </p>
-                <h1 class="inv-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-snug">
-                    {{ data.bride_name }} <br>
-                    <span class="text-2xl font-normal" style="color: var(--inv-accent);">&amp;</span> <br>
-                    {{ data.groom_name }}
+    <main class="inv-canvas an-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-[2rem] min-h-screen shadow-2xl flex flex-col overflow-hidden">
+        <!-- Regal Nusantara Pawiwahan Sanctuary Arch Hero -->
+        <header class="an-hero-bg relative px-5 sm:px-10 pt-12 sm:pt-16 pb-12 sm:pb-16 text-center text-white overflow-hidden">
+            <!-- Delicate Gold Border Strip -->
+            <div class="absolute inset-x-0 top-0 h-1.5" style="background: linear-gradient(90deg, transparent, var(--inv-accent), transparent);"></div>
+            <div class="absolute inset-x-0 bottom-0 h-1.5" style="background: linear-gradient(90deg, transparent, var(--inv-accent), transparent);"></div>
+
+            <div class="an-arch-frame relative max-w-xl mx-auto px-6 sm:px-12 pt-14 sm:pt-16 pb-10 sm:pb-12 bg-black/30 backdrop-blur-sm space-y-5">
+                <!-- Stylized Gunungan / Heritage Crest SVG -->
+                <div class="mx-auto w-14 h-16 flex items-center justify-center">
+                    <svg class="w-12 h-14" style="color: var(--inv-accent);" viewBox="0 0 48 60" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M24 3C18 16 6 26 6 42c0 6 4 11 10 13h16c6-2 10-7 10-13 0-16-12-26-18-39Z"/>
+                        <path d="M24 12c-4 10-11 17-11 29 0 4 2.5 7 6 8.5h10c3.5-1.5 6-4.5 6-8.5 0-12-7-19-11-29Z" opacity="0.65"/>
+                        <circle cx="24" cy="36" r="4" fill="currentColor" opacity="0.85"/>
+                        <path d="M10 55h28" stroke-width="2"/>
+                    </svg>
+                </div>
+
+                <div class="space-y-1">
+                    <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.38em] font-semibold" style="color: var(--inv-accent);">
+                        Pawiwahan Ageng
+                    </p>
+                    <p class="text-xs text-white/75 italic">Assalamu'alaikum Wr. Wb. &bull; Salam Bahagia</p>
+                </div>
+
+                <h1 class="inv-heading text-3xl sm:text-5xl font-bold leading-[1.16] text-white">
+                    <span class="block">{{ data.bride_name }}</span>
+                    <span class="block inv-heading text-2xl sm:text-3xl font-normal italic my-1.5" style="color: var(--inv-accent);">&amp;</span>
+                    <span class="block">{{ data.groom_name }}</span>
                 </h1>
-                <p class="text-xs sm:text-sm opacity-90 pt-1">{{ data.primary_event_location }} &bull; {{ data.primary_event_date }}</p>
-                <div class="pt-3">
-                    <button type="button" data-open-invitation onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})" class="inv-btn inline-block px-6 py-2.5 text-xs font-bold border cursor-pointer" style="border-color: var(--inv-accent);">
-                        Buka Undangan Adat
+
+                <div class="flex items-center justify-center gap-3 py-1">
+                    <span class="h-px w-12 sm:w-16 opacity-80" style="background-color: var(--inv-accent);"></span>
+                    <span class="w-2 h-2 rotate-45" style="background-color: var(--inv-accent);"></span>
+                    <span class="h-px w-12 sm:w-16 opacity-80" style="background-color: var(--inv-accent);"></span>
+                </div>
+
+                <p class="text-xs sm:text-sm font-medium text-white/90 tracking-wide">
+                    {{ data.primary_event_location }} &bull; {{ data.primary_event_date }}
+                </p>
+
+                <div class="mx-auto max-w-xs rounded-xl px-4 py-2.5 border bg-white/10 backdrop-blur-xs" style="border-color: color-mix(in srgb, var(--inv-accent) 55%, transparent);">
+                    <p class="text-[10px] uppercase tracking-[0.22em]" style="color: var(--inv-accent);">Katur Dhumateng / Kepada Yth.</p>
+                    <p class="text-xs sm:text-sm font-bold text-white mt-0.5 truncate">{{ data.guest_name }}</p>
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="button"
+                        data-open-invitation
+                        onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})"
+                        class="inv-btn inline-flex items-center justify-center gap-2 px-8 py-3 text-xs font-bold uppercase tracking-[0.18em] border shadow-xl transition-transform hover:-translate-y-0.5 cursor-pointer"
+                        style="border-color: var(--inv-accent);"
+                    >
+                        <span>Buka Undangan Adat</span>
                     </button>
                 </div>
             </div>

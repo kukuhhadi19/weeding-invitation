@@ -1,29 +1,86 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title|default('Rustic Botanical Sage — Undangan') }}</title>
     {% include "invitation-templates.partials.theme-head" %}
+    <style>
+        .rb-hero-bg {
+            background-color: var(--inv-secondary);
+            background-image:
+                linear-gradient(180deg, rgba(251, 253, 251, 0.18) 0%, rgba(251, 253, 251, 0.12) 68%, rgba(251, 253, 251, 0.88) 100%),
+                url('/images/templates/rustic-botanical-sage.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .rb-canvas {
+            background-color: #fbfdfb;
+            background-image:
+                radial-gradient(ellipse at 95% 24%, color-mix(in srgb, var(--inv-accent) 14%, transparent) 0%, transparent 40%),
+                radial-gradient(ellipse at 5% 76%, color-mix(in srgb, var(--inv-accent) 12%, transparent) 0%, transparent 40%);
+        }
+    </style>
 </head>
 <body class="inv-body min-h-screen flex flex-col items-center overflow-x-hidden">
-    <main class="inv-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-3xl min-h-screen shadow-2xl flex flex-col overflow-hidden">
-        <header class="px-6 sm:px-10 pt-12 pb-10 text-center relative" style="background-color: var(--inv-secondary);">
-            <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center text-white text-xl inv-heading font-bold shadow-md mb-4" style="background-color: var(--inv-primary);">
-                {{ (data.bride_nickname|default(data.bride_name))[:1]|upper }} &amp; {{ (data.groom_nickname|default(data.groom_name))[:1]|upper }}
+    <main class="inv-canvas rb-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-[2rem] min-h-screen shadow-2xl flex flex-col overflow-hidden">
+        <!-- Airy Botanical Garden Hero -->
+        <header class="rb-hero-bg relative px-6 sm:px-10 pt-14 sm:pt-20 pb-20 sm:pb-24 text-center overflow-hidden">
+            <div class="relative max-w-xl mx-auto space-y-5">
+                <!-- Botanical Wreath Monogram Crest -->
+                <div class="relative mx-auto w-28 h-28 flex items-center justify-center">
+                    <svg class="absolute inset-0 w-full h-full" style="color: var(--inv-accent);" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.3">
+                        <circle cx="60" cy="60" r="48" stroke-dasharray="3 4" opacity="0.7"/>
+                        <path d="M22 72c-6-10-5-24 4-34" stroke-width="1.6"/>
+                        <path d="M98 72c6-10 5-24-4-34" stroke-width="1.6"/>
+                        <path d="M18 62c-5-2-8-6-7-10 5 1 8 5 7 10Z" fill="currentColor" opacity="0.35"/>
+                        <path d="M102 62c5-2 8-6 7-10-5 1-8 5-7 10Z" fill="currentColor" opacity="0.35"/>
+                        <path d="M23 48c-4-3-5-8-3-11 4 2 5 7 3 11Z" fill="currentColor" opacity="0.3"/>
+                        <path d="M97 48c4-3 5-8 3-11-4 2-5 7-3 11Z" fill="currentColor" opacity="0.3"/>
+                    </svg>
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center text-white shadow-lg border-2 border-white/80" style="background-color: var(--inv-primary);">
+                        <span class="inv-heading text-xl font-bold tracking-wider">
+                            {{ (data.bride_nickname|default(data.bride_name))[:1]|upper }}<span class="font-normal opacity-80 mx-0.5">&amp;</span>{{ (data.groom_nickname|default(data.groom_name))[:1]|upper }}
+                        </span>
+                    </div>
+                </div>
+
+                <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 border text-[10px] sm:text-[11px] uppercase tracking-[0.26em] font-semibold shadow-xs" style="border-color: color-mix(in srgb, var(--inv-accent) 45%, transparent); color: var(--inv-primary);">
+                    Garden Wedding Celebration
+                </span>
+
+                <h1 class="inv-heading text-3xl sm:text-5xl font-bold leading-[1.15]" style="color: var(--inv-primary);">
+                    <span>{{ data.bride_name }}</span>
+                    <span class="block text-2xl sm:text-3xl italic font-normal my-1" style="color: var(--inv-accent);">&amp;</span>
+                    <span>{{ data.groom_name }}</span>
+                </h1>
+
+                <p class="text-xs sm:text-sm font-medium text-slate-600 max-w-md mx-auto leading-relaxed">
+                    {{ data.primary_event_date }} &bull; {{ data.primary_event_location }}
+                </p>
+
+                <div class="mx-auto max-w-xs rounded-2xl bg-white/85 backdrop-blur-xs border px-4 py-2.5 shadow-xs" style="border-color: color-mix(in srgb, var(--inv-accent) 40%, transparent);">
+                    <p class="text-[10px] uppercase tracking-[0.22em] text-slate-500">Kepada Yth.</p>
+                    <p class="text-xs sm:text-sm font-bold mt-0.5 truncate" style="color: var(--inv-primary);">{{ data.guest_name }}</p>
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="button"
+                        data-open-invitation
+                        onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})"
+                        class="inv-btn inline-flex items-center justify-center gap-2 px-8 py-3 text-xs font-bold tracking-wide shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                        <span>Lihat Rincian Acara</span>
+                    </button>
+                </div>
             </div>
-            <p class="text-[11px] uppercase tracking-[0.22em] font-semibold" style="color: var(--inv-primary);">
-                Garden Wedding Celebration
-            </p>
-            <h1 class="inv-heading text-3xl sm:text-4xl lg:text-5xl font-bold mt-2 leading-tight" style="color: var(--inv-primary);">
-                {{ data.bride_name }} &amp; {{ data.groom_name }}
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ data.primary_event_date }} &bull; {{ data.primary_event_location }}</p>
-            <div class="mt-5">
-                <button type="button" data-open-invitation onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})" class="inv-btn inline-block px-7 py-2.5 text-xs font-bold shadow-sm cursor-pointer">
-                    Lihat Rincian Acara
-                </button>
-            </div>
+
+            <!-- Organic Curved Bottom Wave Transition -->
+            <svg class="absolute inset-x-0 bottom-0 w-full h-10 sm:h-14 pointer-events-none" viewBox="0 0 1440 80" preserveAspectRatio="none">
+                <path fill="#fbfdfb" d="M0,40 C280,90 560,0 840,42 C1100,82 1280,22 1440,36 L1440,80 L0,80 Z"/>
+            </svg>
         </header>
 
         {% include "invitation-templates.partials.body-sections" %}

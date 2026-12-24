@@ -191,6 +191,12 @@ pub struct InvitationRenderData {
     pub wishes: Vec<RenderWish>,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct ResolvedMusic {
+    pub url: String,
+    pub youtube_video_id: Option<String>,
+}
+
 fn slug_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"^[a-z0-9]+(?:-[a-z0-9]+)*$").expect("valid slug regex"))
@@ -221,6 +227,65 @@ fn gift_account_regex() -> &'static Regex {
 fn strip_tags_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"<[^>]*>").expect("valid strip tags regex"))
+}
+
+fn youtube_id_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^[A-Za-z0-9_-]{6,20}$").expect("valid youtube id regex"))
+}
+
+pub fn is_youtube_host(host: &str) -> bool {
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "youtube.com"
+            | "www.youtube.com"
+            | "m.youtube.com"
+            | "music.youtube.com"
+            | "youtu.be"
+            | "www.youtu.be"
+            | "youtube-nocookie.com"
+            | "www.youtube-nocookie.com"
+    )
+}
+
+pub fn extract_youtube_video_id(raw: &str) -> Option<String> {
+    let parsed = Url::parse(raw.trim()).ok()?;
+    if !parsed.scheme().eq_ignore_ascii_case("https") {
+        return None;
+    }
+
+    let host = parsed.host_str()?.to_ascii_lowercase();
+    if !is_youtube_host(&host) {
+        return None;
+    }
+
+    let candidate = if host == "youtu.be" || host == "www.youtu.be" {
+        parsed
+            .path_segments()
+            .and_then(|mut segments| segments.find(|seg| !seg.is_empty()))
+            .map(str::to_owned)
+    } else {
+        let segments: Vec<&str> = parsed
+            .path_segments()
+            .map(|iter| iter.filter(|s| !s.is_empty()).collect())
+            .unwrap_or_default();
+
+        match segments.as_slice() {
+            ["watch", ..] | [] => parsed
+                .query_pairs()
+                .find(|(k, _)| k == "v")
+                .map(|(_, v)| v.into_owned()),
+            ["embed" | "shorts" | "live" | "v", id, ..] => Some((*id).to_owned()),
+            _ => None,
+        }
+    }?;
+
+    let trimmed = candidate.trim();
+    if youtube_id_regex().is_match(trimmed) {
+        Some(trimmed.to_owned())
+    } else {
+        None
+    }
 }
 
 pub fn is_reserved_slug(slug: &str) -> bool {
@@ -397,7 +462,14 @@ pub async fn validate_couple_input(
                 Ok(parsed) if !parsed.scheme().eq_ignore_ascii_case("https") => {
                     errors.add("music_url", "Tautan audio eksternal wajib menggunakan protokol HTTPS.");
                 }
-                Ok(_) => {}
+                Ok(parsed) => {
+                    if parsed.host_str().is_some_and(is_youtube_host) && extract_youtube_video_id(url_val).is_none() {
+                        errors.add(
+                            "music_url",
+                            "Tautan YouTube tidak valid. Contoh yang benar: https://www.youtube.com/watch?v=06-XXOTP3Gc atau https://youtu.be/06-XXOTP3Gc.",
+                        );
+                    }
+                }
             }
         }
     }
@@ -1319,6 +1391,21 @@ pub fn resolve_music_url(invitation: &Invitation) -> Option<String> {
         .ok()
         .filter(|parsed| parsed.scheme().eq_ignore_ascii_case("https"))
         .map(|parsed| parsed.to_string())
+}
+
+pub fn resolve_music(invitation: &Invitation) -> Option<ResolvedMusic> {
+    let raw_url = resolve_music_url(invitation)?;
+    if let Some(video_id) = extract_youtube_video_id(&raw_url) {
+        return Some(ResolvedMusic {
+            url: format!("https://www.youtube.com/watch?v={video_id}"),
+            youtube_video_id: Some(video_id),
+        });
+    }
+
+    Some(ResolvedMusic {
+        url: raw_url,
+        youtube_video_id: None,
+    })
 }
 
 pub async fn completeness_hints(invitation: &Invitation) -> laravel::Result<Vec<String>> {

@@ -139,11 +139,7 @@ pub async fn index(Query(filters): Query<AdminTemplateQuery>) -> laravel::Result
                 .find(|c| c.id == t.category_id)
                 .map_or_else(|| "Tanpa Kategori".to_owned(), |c| c.name.clone());
             let invitations_count = all_invitations.iter().filter(|inv| inv.template_id == t.id).count();
-            let thumbnail_url = t
-                .thumbnail_path
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .map(|p| format!("/storage/{}", p.trim_start_matches('/')));
+            let thumbnail_url = theme_config::public_thumbnail_url(t.thumbnail_path.as_deref());
 
             AdminTemplateRowView {
                 id: t.id,
@@ -284,6 +280,9 @@ pub async fn update(Params(id): Params<i64>, Valid(form): Valid<AdminTemplateFor
     let mut next_thumb = template.thumbnail_path.clone();
     if let Some(ref file) = form.thumbnail {
         if let Some(ref old_path) = template.thumbnail_path
+            && !old_path.starts_with('/')
+            && !old_path.starts_with("http://")
+            && !old_path.starts_with("https://")
             && let Ok(disk) = storage::disk("public")
         {
             let _ = disk.delete(old_path).await;
@@ -332,6 +331,9 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
     }
 
     if let Some(ref thumb) = template.thumbnail_path
+        && !thumb.starts_with('/')
+        && !thumb.starts_with("http://")
+        && !thumb.starts_with("https://")
         && let Ok(disk) = storage::disk("public")
     {
         let _ = disk.delete(thumb).await;

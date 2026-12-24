@@ -55,11 +55,13 @@ pub async fn show() -> laravel::Result<View> {
         })
         .collect();
 
+    let total_templates = Template::query().filter(Template::is_active.eq(true)).count().await?;
+
     let raw_templates = Template::query()
         .filter(Template::is_active.eq(true))
         .order_by(Template::is_premium)
         .order_by(Template::id)
-        .limit(4)
+        .limit(6)
         .get()
         .await?;
 
@@ -98,6 +100,7 @@ pub async fn show() -> laravel::Result<View> {
             laravel_version => laravel::VERSION,
             tiers,
             featured_templates,
+            total_templates,
         },
     ))
 }

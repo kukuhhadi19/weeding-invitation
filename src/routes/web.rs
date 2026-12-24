@@ -92,6 +92,7 @@ pub fn routes(route: &mut Router) {
             route.post("/subscription/checkout", subscription::checkout);
 
             route.get("/transactions", transactions::index);
+            route.post("/transactions/{id}/sync", transactions::sync);
         });
 
     route

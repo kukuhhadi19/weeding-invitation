@@ -127,11 +127,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<TemplateCata
             let category_name = cat.map_or_else(|| "Koleksi".to_owned(), |c| c.name.clone());
             let category_slug = cat.map_or_else(String::new, |c| c.slug.clone());
             let is_locked = tpl.is_premium && !can_use_premium;
-            let thumbnail_url = tpl
-                .thumbnail_path
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .map(|p| format!("/storage/{}", p.trim_start_matches('/')));
+            let thumbnail_url = theme_config::public_thumbnail_url(tpl.thumbnail_path.as_deref());
 
             CatalogTemplateView {
                 id: tpl.id,
@@ -239,6 +235,7 @@ pub async fn render(user: Authenticated<User>, Params(slug): Params<String>) -> 
             show_watermark => false,
             music_enabled => false,
             music_url => None::<String>,
+            music_youtube_id => None::<String>,
             page_title => "Pratinjau Template",
             og_description => "Pratinjau tema undangan digital BWA Invitees.",
             og_image => None::<String>,

@@ -321,5 +321,60 @@ async fn editor_syncs_events_maps_story_gifts_gallery_and_renders_public_route(
     // System routes never shadowed by catch-all
     app.get("/login").await.assert_ok();
 
+    // YouTube music URL parsing, validation & player rendering
+    assert_eq!(
+        invitation_service::extract_youtube_video_id(
+            "https://www.youtube.com/watch?v=06-XXOTP3Gc&list=RD06-XXOTP3Gc&start_radio=1"
+        )
+        .as_deref(),
+        Some("06-XXOTP3Gc")
+    );
+    assert_eq!(
+        invitation_service::extract_youtube_video_id("https://youtu.be/06-XXOTP3Gc?si=xyz").as_deref(),
+        Some("06-XXOTP3Gc")
+    );
+    assert_eq!(
+        invitation_service::extract_youtube_video_id("https://www.youtube.com/shorts/06-XXOTP3Gc").as_deref(),
+        Some("06-XXOTP3Gc")
+    );
+    assert!(invitation_service::extract_youtube_video_id("https://www.youtube.com/watch").is_none());
+
+    // Broken YouTube watch link without video ID is rejected
+    app.patch(format!("/invitations/{}/couple", inv.id))
+        .acting_as(&host)
+        .header("accept", "application/json")
+        .json(json!({
+            "groom_name": "Adi Nugroho",
+            "bride_name": "Maya Kusuma",
+            "music_enabled": true,
+            "music_url": "https://www.youtube.com/watch"
+        }))
+        .await
+        .assert_invalid(&["music_url"]);
+
+    // Valid YouTube link saves and renders YouTube player instead of <audio>
+    app.patch(format!("/invitations/{}/couple", inv.id))
+        .acting_as(&host)
+        .header("accept", "application/json")
+        .json(json!({
+            "groom_name": "Adi Nugroho",
+            "bride_name": "Maya Kusuma",
+            "music_enabled": true,
+            "music_url": "https://www.youtube.com/watch?v=06-XXOTP3Gc&list=RD06-XXOTP3Gc&start_radio=1"
+        }))
+        .await
+        .assert_ok();
+
+    app.post(format!("/invitations/{}/publish", inv.id))
+        .acting_as(&host)
+        .await
+        .assert_redirect();
+
+    app.get("/adi-dan-maya")
+        .await
+        .assert_ok()
+        .assert_see("ytContainer")
+        .assert_see("06-XXOTP3Gc");
+
     Ok(())
 }

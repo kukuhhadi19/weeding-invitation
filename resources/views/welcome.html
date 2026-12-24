@@ -1,177 +1,844 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ app_name }} — Undangan Pernikahan Digital Elegan</title>
+    <title>{{ app_name }} — Undangan Pernikahan Digital</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@100..900&display=swap" rel="stylesheet">
     {{ vite("resources/css/app.css", "resources/js/app.js") }}
+    <style>
+        .hero-gradient {
+            background: linear-gradient(135deg, #ffffff 0%, #eff2f7 100%);
+        }
+    </style>
 </head>
-<body class="font-sans bg-white text-[#080C1A] antialiased">
-    <!-- Navbar -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#F3F4F3]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <a href="{{ url('/') }}" class="flex items-center gap-3">
-                <span class="size-9 rounded-xl bg-[#165DFF] text-white flex items-center justify-center font-bold text-sm">BWA</span>
-                <span class="font-bold text-base">{{ app_name }}</span>
+<body
+    x-data="{
+        mobileMenu: false,
+        scrolled: false,
+        activeModal: null,
+        openModal(id) {
+            this.mobileMenu = false;
+            this.activeModal = id;
+        },
+        closeModal() {
+            this.activeModal = null;
+        }
+    }"
+    @scroll.window="scrolled = window.scrollY > 10"
+    @keydown.escape.window="closeModal()"
+    class="font-sans bg-white text-foreground antialiased selection:bg-primary/20 selection:text-primary"
+>
+    <!-- Navigation -->
+    <nav
+        :class="scrolled ? 'shadow-sm bg-white/95' : 'bg-white/80'"
+        class="fixed top-0 w-full z-50 backdrop-blur-md border-b border-border transition-all duration-300"
+    >
+        <div class="max-w-7xl mx-auto px-5 md:px-8 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="{{ url('/') }}" class="flex items-center gap-2.5 group">
+                <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm shadow-primary/20">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                        <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                        <path d="m21 3 1 11h-2"/>
+                        <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                        <path d="M3 4h8"/>
+                    </svg>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-foreground">{{ app_name }}</span>
             </a>
 
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-[#6A7686]">
-                <a href="#fitur" class="hover:text-[#080C1A]">Fitur Utama</a>
-                <a href="#template" class="hover:text-[#080C1A]">Koleksi Tema</a>
-                <a href="#harga" class="hover:text-[#080C1A]">Paket Harga</a>
-            </nav>
+            <!-- Desktop Links -->
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#fitur" class="text-sm font-medium text-secondary hover:text-primary transition-colors">Fitur</a>
+                <a href="#template" class="text-sm font-medium text-secondary hover:text-primary transition-colors">Template</a>
+                <a href="#harga" class="text-sm font-medium text-secondary hover:text-primary transition-colors">Harga</a>
+            </div>
 
-            <div class="flex items-center gap-3">
+            <!-- CTA & Mobile Toggle -->
+            <div class="flex items-center gap-4">
                 {% if auth_user %}
-                    <a href="{{ url('/dashboard') }}" class="px-4 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs sm:text-sm font-semibold">
+                    <a href="{{ url('/dashboard') }}" class="hidden md:inline-flex bg-primary text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-primary-hover transition-colors items-center gap-2 shadow-sm shadow-primary/20">
+                        <span>Buka Dashboard</span>
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                {% else %}
+                    <button type="button" @click="openModal('login')" class="hidden md:block text-sm font-medium text-foreground hover:text-primary transition-colors cursor-pointer">
+                        Masuk
+                    </button>
+                    <button type="button" @click="openModal('signup')" class="hidden md:inline-flex bg-primary text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-primary-hover transition-colors items-center gap-2 cursor-pointer shadow-sm shadow-primary/20">
+                        <span>Mulai Gratis</span>
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </button>
+                {% endif %}
+
+                <button type="button" @click="mobileMenu = !mobileMenu" aria-label="Menu" class="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-muted text-foreground cursor-pointer">
+                    <svg x-show="!mobileMenu" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+                    <svg x-show="mobileMenu" x-cloak class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div x-show="mobileMenu" x-cloak x-transition class="md:hidden bg-white border-t border-border absolute w-full shadow-xl">
+            <div class="flex flex-col p-5 gap-3">
+                <a href="#fitur" @click="mobileMenu = false" class="text-base font-medium text-secondary hover:text-primary p-2 rounded-lg hover:bg-muted">Fitur</a>
+                <a href="#template" @click="mobileMenu = false" class="text-base font-medium text-secondary hover:text-primary p-2 rounded-lg hover:bg-muted">Template</a>
+                <a href="#harga" @click="mobileMenu = false" class="text-base font-medium text-secondary hover:text-primary p-2 rounded-lg hover:bg-muted">Harga</a>
+                <div class="h-px bg-border my-1"></div>
+                {% if auth_user %}
+                    <a href="{{ url('/dashboard') }}" class="w-full bg-primary text-white px-6 py-3 rounded-xl text-base font-bold hover:bg-primary-hover transition-colors text-center">
                         Buka Dashboard
                     </a>
                 {% else %}
-                    <a href="{{ url('/login') }}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#080C1A] hover:bg-[#EFF2F7]">
+                    <button type="button" @click="openModal('login')" class="w-full text-left text-base font-medium text-foreground p-2 rounded-lg hover:bg-muted cursor-pointer">
                         Masuk
-                    </a>
-                    <a href="{{ url('/register') }}" class="px-4 py-2 rounded-xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-xs sm:text-sm font-semibold shadow-sm shadow-[#165DFF]/25">
+                    </button>
+                    <button type="button" @click="openModal('signup')" class="w-full bg-primary text-white px-6 py-3 rounded-xl text-base font-bold hover:bg-primary-hover transition-colors text-center cursor-pointer">
                         Mulai Gratis
-                    </a>
+                    </button>
                 {% endif %}
             </div>
         </div>
-    </header>
+    </nav>
 
-    <!-- Hero -->
-    <section class="bg-gradient-to-b from-[#EFF2F7] to-white py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-4xl mx-auto text-center space-y-6">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#F3F4F3] text-xs font-semibold text-[#165DFF] shadow-xs">
-                Platform Undangan Pernikahan Digital &bull; Rust-Powered
-            </span>
-            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#080C1A] leading-tight">
-                Buat Undangan Pernikahan Digital Elegan dalam Hitungan Menit
-            </h1>
-            <p class="text-base sm:text-lg text-[#6A7686] max-w-2xl mx-auto leading-relaxed">
-                Lengkapi informasi kedua mempelai, jadwal Akad &amp; Resepsi, peta lokasi Google Maps, kisah cinta, galeri foto WebP otomatis, hingga amplop digital.
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
-                <a href="{{ url('/register') }}" class="px-6 py-3.5 rounded-2xl bg-[#165DFF] hover:bg-[#0E4BD9] text-white text-sm font-bold shadow-lg shadow-[#165DFF]/25 transition-colors">
-                    Buat Undangan Sekarang
-                </a>
-                <a href="#template" class="px-6 py-3.5 rounded-2xl bg-white border border-[#F3F4F3] hover:bg-[#EFF2F7] text-[#080C1A] text-sm font-bold transition-colors">
-                    Lihat Contoh Tema
-                </a>
-            </div>
-        </div>
-    </section>
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 lg:pt-40 lg:pb-28 px-5 md:px-8 hero-gradient overflow-hidden relative">
+        <div class="absolute top-20 left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl -z-0 pointer-events-none"></div>
+        <div class="absolute bottom-10 right-10 w-80 h-80 bg-warning/10 rounded-full blur-3xl -z-0 pointer-events-none"></div>
 
-    <!-- Features -->
-    <section id="fitur" class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
-            <h2 class="text-2xl sm:text-3xl font-bold">Semua Fitur Siap Pakai</h2>
-            <p class="text-sm text-[#6A7686]">Dirancang khusus untuk kebutuhan acara pernikahan Indonesia.</p>
-        </div>
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-10 items-center relative z-10">
+            <div class="flex flex-col gap-6 text-center lg:text-left">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-border w-fit mx-auto lg:mx-0 shadow-sm">
+                    <span class="flex h-2 w-2 rounded-full bg-success"></span>
+                    <span class="text-xs font-semibold text-secondary uppercase tracking-wider">
+                        {{ total_templates ~ ' Template Siap Pakai' if (total_templates is defined and total_templates > 0) else 'Template Baru Tersedia' }}
+                    </span>
+                </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
-                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">01</span>
-                <h3 class="font-bold text-base">Tema Kurasi &amp; Responsif</h3>
-                <p class="text-sm text-[#6A7686] leading-relaxed">Pilihan desain Klasik Floral, Modern Minimalis, Adat Nusantara, hingga Rustic Garden yang rapi di ponsel maupun desktop.</p>
-            </div>
-            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
-                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">02</span>
-                <h3 class="font-bold text-base">Peta Lokasi &amp; Hitung Mundur</h3>
-                <p class="text-sm text-[#6A7686] leading-relaxed">Dukung dua sesi acara terpisah (Akad &amp; Resepsi), hitung mundur otomatis waktu Jakarta (WIB), dan sematan Google Maps aman.</p>
-            </div>
-            <div class="p-6 rounded-3xl bg-[#EFF2F7]/60 border border-[#F3F4F3] space-y-2.5">
-                <span class="inline-flex size-10 rounded-2xl bg-[#165DFF]/10 text-[#165DFF] items-center justify-center font-bold text-sm">03</span>
-                <h3 class="font-bold text-base">Galeri WebP &amp; Amplop Digital</h3>
-                <p class="text-sm text-[#6A7686] leading-relaxed">Kompresi foto galeri otomatis ke format WebP ringan serta tombol salin nomor rekening bank dan e-wallet sekali klik.</p>
-            </div>
-        </div>
-    </section>
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight text-foreground">
+                    Bagikan kisah cinta Anda dengan
+                    <span class="text-primary relative whitespace-nowrap inline-block">
+                        keanggunan digital
+                        <svg class="absolute w-full h-3 -bottom-1 left-0 text-primary/20" viewBox="0 0 100 10" preserveAspectRatio="none">
+                            <path d="M0 5 Q 50 10 100 5" stroke="currentColor" stroke-width="4" fill="transparent"/>
+                        </svg>
+                    </span>
+                </h1>
 
-    <!-- Templates -->
-    {% if featured_templates|length > 0 %}
-    <section id="template" class="py-16 px-4 sm:px-6 lg:px-8 bg-[#EFF2F7]/70">
-        <div class="max-w-7xl mx-auto">
-            <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
-                <h2 class="text-2xl sm:text-3xl font-bold">Koleksi Tema Unggulan</h2>
-                <p class="text-sm text-[#6A7686]">Pilih tema siap pakai lalu isi data pernikahan Anda tanpa pusing mengatur tata letak.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {% for tpl in featured_templates %}
-                <div class="bg-white rounded-3xl border border-[#F3F4F3] overflow-hidden shadow-xs flex flex-col">
-                    <div class="aspect-[4/3] relative flex items-center justify-center p-6 text-center" style="background-color: {{ tpl.secondary_color }};">
-                        {% if tpl.thumbnail_path %}
-                            <img src="{{ tpl.thumbnail_path|storage_url }}" alt="{{ tpl.name }}" class="absolute inset-0 w-full h-full object-cover">
-                        {% else %}
-                            <div class="space-y-1">
-                                <span class="text-[11px] font-bold uppercase tracking-widest" style="color: {{ tpl.primary_color }};">{{ tpl.category_name }}</span>
-                                <p class="font-bold text-lg" style="color: {{ tpl.primary_color }};">Raka &amp; Dina</p>
-                            </div>
-                        {% endif %}
-                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold {{ 'bg-[#FED71F] text-[#080C1A]' if tpl.is_premium else 'bg-[#30B22D] text-white' }}">
-                            {{ 'Premium' if tpl.is_premium else 'Gratis' }}
-                        </span>
-                    </div>
-                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-medium text-[#6A7686]">{{ tpl.category_name }}</p>
-                            <h3 class="font-bold text-sm text-[#080C1A]">{{ tpl.name }}</h3>
-                        </div>
-                        <a href="{{ url('/register') }}" class="text-center py-2 rounded-xl bg-[#EFF2F7] hover:bg-[#165DFF] hover:text-white text-xs font-semibold text-[#080C1A] transition-colors">
-                            Gunakan Tema
+                <p class="text-lg md:text-xl text-secondary leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                    Buat undangan pernikahan digital yang memukau dan ramah lingkungan dalam hitungan menit. Kelola RSVP, ucapan tamu, peta lokasi, galeri WebP, hingga amplop digital dengan mudah.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start mt-2">
+                    {% if auth_user %}
+                        <a href="{{ url('/invitations/create') }}" class="w-full sm:w-auto bg-primary text-white px-8 py-4 rounded-full text-base font-bold hover:bg-primary-hover transition-all hover:shadow-lg hover:shadow-primary/30 flex items-center justify-center gap-2">
+                            <span>Buat Undangan Anda</span>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
                         </a>
+                    {% else %}
+                        <button type="button" @click="openModal('signup')" class="w-full sm:w-auto bg-primary text-white px-8 py-4 rounded-full text-base font-bold hover:bg-primary-hover transition-all hover:shadow-lg hover:shadow-primary/30 cursor-pointer flex items-center justify-center gap-2">
+                            <span>Buat Undangan Anda</span>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        </button>
+                    {% endif %}
+                    <a href="#template" class="w-full sm:w-auto bg-white text-foreground ring-1 ring-border px-8 py-4 rounded-full text-base font-bold hover:ring-primary hover:text-primary transition-all text-center">
+                        Lihat Template
+                    </a>
+                </div>
+
+                <!-- Social Proof -->
+                <div class="mt-6 pt-8 border-t border-border/80 flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
+                    <div class="flex -space-x-2.5">
+                        <div class="w-10 h-10 rounded-full border-2 border-white bg-primary/15 text-primary flex items-center justify-center text-xs font-bold shadow-xs">RD</div>
+                        <div class="w-10 h-10 rounded-full border-2 border-white bg-success/15 text-[#1E7A1B] flex items-center justify-center text-xs font-bold shadow-xs">NP</div>
+                        <div class="w-10 h-10 rounded-full border-2 border-white bg-warning/30 text-[#7A5900] flex items-center justify-center text-xs font-bold shadow-xs">AS</div>
+                        <div class="w-10 h-10 rounded-full border-2 border-white bg-muted flex items-center justify-center text-xs font-bold text-secondary">+2rb</div>
+                    </div>
+                    <div class="text-sm text-secondary text-center sm:text-left">
+                        <div class="flex items-center gap-0.5 justify-center sm:justify-start text-warning mb-0.5">
+                            {% for _ in range(5) %}
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            {% endfor %}
+                        </div>
+                        Dipercaya oleh 2.000+ pasangan bahagia
                     </div>
                 </div>
+            </div>
+
+            <!-- Hero Image Mockup -->
+            <div class="relative z-10 mx-auto w-full max-w-md lg:max-w-lg">
+                <div class="relative rounded-[2rem] overflow-hidden shadow-2xl shadow-foreground/10 ring-1 ring-border bg-white p-2 transform rotate-2 hover:rotate-0 transition-transform duration-500">
+                    <img
+                        src="/images/landing/hero-wedding.jpg"
+                        alt="Pratinjau Undangan Pernikahan Digital"
+                        class="w-full h-auto rounded-[1.5rem] object-cover aspect-[4/5]"
+                    >
+                    <div class="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 backdrop-blur-sm p-3.5 shadow-lg ring-1 ring-border flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-primary">The Wedding Of</p>
+                            <p class="text-sm font-bold text-foreground">Raka &amp; Dina</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-muted text-xs font-bold text-foreground">H-14 WIB</span>
+                    </div>
+                </div>
+
+                <!-- Floating RSVP Badge -->
+                <div class="absolute top-8 -left-3 sm:-left-6 bg-white p-3 rounded-2xl shadow-xl ring-1 ring-border flex items-center gap-3 animate-bounce" style="animation-duration: 3s;">
+                    <div class="w-10 h-10 bg-success/10 rounded-full flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-secondary font-medium">Sarah telah RSVP</p>
+                        <p class="text-sm font-bold text-foreground">Hadir (+1 tamu)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section (Alternating) -->
+    <section id="fitur" class="py-24 px-5 md:px-8 bg-white">
+        <div class="max-w-7xl mx-auto flex flex-col gap-24">
+            <!-- Feature 1: Text Left, Image Right -->
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+                <div class="flex-1 flex flex-col gap-6">
+                    <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                        Desain yang mencerminkan gaya unik pernikahan Anda
+                    </h2>
+                    <p class="text-lg text-secondary leading-relaxed">
+                        Pilih dari koleksi template siap pakai yang dirancang profesional dengan palet warna harmonis dan tata letak terkunci. Cukup isi data acara tanpa perlu keahlian desain.
+                    </p>
+                    <ul class="flex flex-col gap-3 mt-1">
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Tema Kurasi &amp; Responsif (Klasik, Minimalis, Adat, Rustic)</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Galeri Foto Otomatis Terkompresi ke Format WebP</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Live Preview Ponsel &amp; Desktop Sebelum Publikasi</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex-1 w-full" x-data="{
+                    palette: 'ivory',
+                    palettes: {
+                        ivory: { name: 'Ivory Gold', bg: '#FDFBF7', card: '#FFFFFF', primary: '#7C5E10', accent: '#D4AF37', btn: '#8A6B1A' },
+                        navy: { name: 'Royal Navy', bg: '#EEF2F7', card: '#FFFFFF', primary: '#1E293B', accent: '#64748B', btn: '#2C3E50' },
+                        blue: { name: 'Modern Blue', bg: '#EFF6FF', card: '#FFFFFF', primary: '#165DFF', accent: '#93C5FD', btn: '#165DFF' }
+                    }
+                }">
+                    <div class="bg-card-grey rounded-[2rem] p-5 sm:p-7 ring-1 ring-border space-y-4">
+                        <div class="bg-white rounded-2xl shadow-md ring-1 ring-border overflow-hidden">
+                            <!-- Mini Editor Header -->
+                            <div class="px-4 py-3 border-b border-border flex items-center justify-between bg-white">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-error/70"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-warning/80"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-success/70"></span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-secondary">Live Preview Tema</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-secondary" x-text="palettes[palette].name">Ivory Gold</span>
+                            </div>
+
+                            <!-- Live Theme Canvas -->
+                            <div
+                                class="p-6 sm:p-8 text-center transition-colors duration-300"
+                                :style="'background-color: ' + palettes[palette].bg"
+                            >
+                                <div
+                                    class="max-w-sm mx-auto rounded-t-[999px] rounded-b-2xl border-2 px-6 pt-9 pb-7 shadow-sm space-y-3 transition-colors duration-300"
+                                    :style="'background-color: ' + palettes[palette].card + '; border-color: ' + palettes[palette].accent"
+                                >
+                                    <p
+                                        class="text-[10px] font-bold uppercase tracking-[0.26em] transition-colors duration-300"
+                                        :style="'color: ' + palettes[palette].primary"
+                                    >
+                                        The Wedding Of
+                                    </p>
+                                    <h3
+                                        class="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight transition-colors duration-300"
+                                        :style="'color: ' + palettes[palette].primary"
+                                    >
+                                        Dina <span class="font-normal opacity-60">&amp;</span> Raka
+                                    </h3>
+                                    <div class="flex items-center justify-center gap-2 py-1">
+                                        <span class="h-px w-8 opacity-60 transition-colors duration-300" :style="'background-color: ' + palettes[palette].accent"></span>
+                                        <span class="w-1.5 h-1.5 rounded-full transition-colors duration-300" :style="'background-color: ' + palettes[palette].accent"></span>
+                                        <span class="h-px w-8 opacity-60 transition-colors duration-300" :style="'background-color: ' + palettes[palette].accent"></span>
+                                    </div>
+                                    <p class="text-xs font-medium text-secondary">Sabtu, 14 Juni 2026 &bull; Jakarta</p>
+                                    <div class="pt-2">
+                                        <span
+                                            class="inline-flex items-center px-5 py-2 rounded-full text-xs font-bold text-white shadow-xs transition-colors duration-300"
+                                            :style="'background-color: ' + palettes[palette].btn"
+                                        >
+                                            Buka Undangan
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Color Theme Bar -->
+                        <div class="bg-white px-4 py-3 rounded-2xl shadow-sm ring-1 ring-border flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    @click="palette = 'ivory'"
+                                    aria-label="Tema Ivory Gold"
+                                    :class="palette === 'ivory' ? 'ring-2 ring-primary ring-offset-2' : 'ring-1 ring-slate-200 hover:scale-105'"
+                                    class="w-7 h-7 rounded-full bg-[#D4AF37] transition-all cursor-pointer"
+                                ></button>
+                                <button
+                                    type="button"
+                                    @click="palette = 'navy'"
+                                    aria-label="Tema Royal Navy"
+                                    :class="palette === 'navy' ? 'ring-2 ring-primary ring-offset-2' : 'ring-1 ring-slate-200 hover:scale-105'"
+                                    class="w-7 h-7 rounded-full bg-[#2C3E50] transition-all cursor-pointer"
+                                ></button>
+                                <button
+                                    type="button"
+                                    @click="palette = 'blue'"
+                                    aria-label="Tema Modern Blue"
+                                    :class="palette === 'blue' ? 'ring-2 ring-primary ring-offset-2' : 'ring-1 ring-slate-200 hover:scale-105'"
+                                    class="w-7 h-7 rounded-full bg-[#165DFF] transition-all cursor-pointer"
+                                ></button>
+                            </div>
+                            <span class="text-xs font-semibold text-foreground">Klik Palet untuk Coba Tema</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 2: Visual Left, Text Right -->
+            <div class="flex flex-col lg:flex-row-reverse items-center gap-12 lg:gap-20">
+                <div class="flex-1 flex flex-col gap-6">
+                    <div class="w-12 h-12 bg-success/10 rounded-2xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                        Wall of Wishes, RSVP &amp; Amplop Digital
+                    </h2>
+                    <p class="text-lg text-secondary leading-relaxed">
+                        Kumpulkan ucapan hangat serta konfirmasi kehadiran tamu secara real-time lengkap dengan filter anti-spam, moderasi ucapan, dan amplop digital sekali klik salin.
+                    </p>
+                    <ul class="flex flex-col gap-3 mt-1">
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Pelacakan Kehadiran Real-time &amp; Personalisasi Nama Tamu</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Moderasi Manual / Auto-Approve &amp; Proteksi Anti-Spam</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Amplop Digital Bank &amp; E-Wallet dengan Tombol Salin Cepat</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex-1 w-full">
+                    <div class="bg-muted rounded-[2rem] p-6 md:p-8 ring-1 ring-border">
+                        <div class="bg-white rounded-xl shadow-sm ring-1 ring-border overflow-hidden">
+                            <div class="p-4 border-b border-border flex justify-between items-center bg-card-grey">
+                                <span class="font-semibold text-sm text-foreground">Ringkasan Tamu &amp; Ucapan</span>
+                                <span class="text-xs bg-success/10 text-success px-2.5 py-1 rounded-full font-semibold">85% Terkonfirmasi</span>
+                            </div>
+                            <div class="p-4 flex flex-col gap-3">
+                                <div class="flex items-center justify-between p-3 rounded-lg hover:bg-muted transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">NP</div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-foreground">Nadia Putri</p>
+                                            <p class="text-xs text-secondary">Selamat menempuh hidup baru!</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-semibold bg-success/10 text-success px-2.5 py-1 rounded-full shrink-0">Hadir</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 rounded-lg hover:bg-muted transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">AS</div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-foreground">Andi Saputra</p>
+                                            <p class="text-xs text-secondary">Semoga dilancarkan sampai hari H</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-semibold bg-warning/20 text-[#7A5900] px-2.5 py-1 rounded-full shrink-0">Belum Pasti</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 rounded-lg hover:bg-muted transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">MR</div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-foreground">Maya Rahma</p>
+                                            <p class="text-xs text-secondary">Doa terbaik dari luar kota</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-semibold bg-error/10 text-error px-2.5 py-1 rounded-full shrink-0">Tidak Hadir</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 3: Text Left, Mini Schedule/Music Mockup Right -->
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+                <div class="flex-1 flex flex-col gap-6">
+                    <div class="w-12 h-12 bg-warning/20 rounded-2xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-[#9A7000]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                        Jadwal Akad, Resepsi, Peta Lokasi &amp; Musik Latar
+                    </h2>
+                    <p class="text-lg text-secondary leading-relaxed">
+                        Atur dua sesi acara terpisah dengan hitung mundur waktu Jakarta (WIB), sematan peta Google Maps yang aman, kisah cinta timeline, hingga musik latar YouTube atau audio preset.
+                    </p>
+                    <ul class="flex flex-col gap-3 mt-1">
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Dual Event Scheduling &amp; Hitung Mundur WIB Otomatis</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Integrasi Google Maps Langsung ke Navigasi Tamu</span>
+                        </li>
+                        <li class="flex items-center gap-3 text-foreground font-medium">
+                            <svg class="w-5 h-5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span>Musik Latar Preset, File Audio HTTPS, atau Link YouTube</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex-1 w-full">
+                    <div class="bg-card-grey rounded-[2rem] p-6 md:p-8 ring-1 ring-border">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm ring-1 ring-border space-y-5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-primary">Menuju Hari Bahagia</p>
+                                    <h3 class="font-bold text-base text-foreground">Akad Nikah &amp; Resepsi</h3>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                                    Musik Aktif
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2 text-center">
+                                {% for item in [('14', 'Hari'), ('08', 'Jam'), ('32', 'Menit'), ('19', 'Detik')] %}
+                                    <div class="rounded-xl bg-muted p-3">
+                                        <p class="text-xl font-extrabold text-primary leading-none">{{ item.0 }}</p>
+                                        <p class="text-[10px] font-semibold uppercase text-secondary mt-1">{{ item.1 }}</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div class="rounded-xl border border-border p-3.5 space-y-1">
+                                    <p class="font-bold text-foreground">Akad Nikah</p>
+                                    <p class="text-secondary">08:00 – 10:00 WIB</p>
+                                    <p class="text-secondary">Masjid Agung Al-Azhar</p>
+                                </div>
+                                <div class="rounded-xl border border-border p-3.5 space-y-1">
+                                    <p class="font-bold text-foreground">Resepsi Pernikahan</p>
+                                    <p class="text-secondary">11:00 – 14:00 WIB</p>
+                                    <p class="text-secondary">Balai Kartini Jakarta</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Templates Grid Section -->
+    {% if featured_templates|length > 0 %}
+    <section id="template" class="py-24 px-5 md:px-8 bg-muted">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">Template indah untuk setiap tema</h2>
+                <p class="text-lg text-secondary">Mulai dari fondasi desain yang memukau lalu sesuaikan dengan cerita Anda. Seluruh template responsif dan tampil rapi di setiap perangkat.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {% for tpl in featured_templates %}
+                    <div class="group">
+                        <div class="relative rounded-2xl overflow-hidden aspect-[3/4] mb-4 ring-1 ring-border shadow-sm group-hover:shadow-xl transition-all duration-300" style="background-color: {{ tpl.secondary_color }};">
+                            {% if tpl.thumbnail_path %}
+                                <img
+                                    src="{{ tpl.thumbnail_path|storage_url }}"
+                                    alt="{{ tpl.name }}"
+                                    loading="lazy"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                >
+                            {% else %}
+                                <div class="w-full h-full p-6 flex items-center justify-center group-hover:scale-105 transition-transform duration-500">
+                                    <div
+                                        class="w-full h-full rounded-t-[999px] rounded-b-2xl border-2 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center text-center px-6 py-8 gap-3 shadow-sm"
+                                        style="border-color: {{ tpl.accent_color }};"
+                                    >
+                                        <span class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-xs" style="background-color: {{ tpl.primary_color }};">
+                                            R&amp;D
+                                        </span>
+                                        <p class="text-[10px] font-bold uppercase tracking-[0.26em]" style="color: {{ tpl.primary_color }};">
+                                            {{ tpl.category_name }}
+                                        </p>
+                                        <p class="text-2xl font-extrabold leading-tight" style="color: {{ tpl.primary_color }};">
+                                            Raka <br><span class="text-lg font-normal" style="color: {{ tpl.accent_color }};">&amp;</span><br> Dina
+                                        </p>
+                                        <div class="flex items-center justify-center gap-2 py-1">
+                                            <span class="h-px w-6" style="background-color: {{ tpl.accent_color }};"></span>
+                                            <span class="w-1.5 h-1.5 rounded-full" style="background-color: {{ tpl.accent_color }};"></span>
+                                            <span class="h-px w-6" style="background-color: {{ tpl.accent_color }};"></span>
+                                        </div>
+                                        <p class="text-xs font-medium text-secondary">Sabtu, 14 Juni 2026</p>
+                                        <span class="mt-2 inline-block px-4 py-1.5 rounded-full text-[11px] font-bold text-white" style="background-color: {{ tpl.primary_color }};">
+                                            Buka Undangan
+                                        </span>
+                                    </div>
+                                </div>
+                            {% endif %}
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                                {% if auth_user %}
+                                    <a href="{{ url('/templates/' ~ tpl.slug ~ '/preview') }}" class="bg-white text-foreground px-6 py-2.5 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-colors">
+                                        Pratinjau
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url('/templates') }}" class="bg-white text-foreground px-6 py-2.5 rounded-full font-bold text-sm hover:bg-primary hover:text-white transition-colors">
+                                        Pratinjau
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-lg text-foreground">{{ tpl.name }}</h3>
+                                <p class="text-sm text-secondary">{{ tpl.category_name }}</p>
+                            </div>
+                            {% if tpl.is_premium %}
+                                <span class="text-xs font-semibold bg-primary/10 text-primary px-2.5 py-1 rounded-md shrink-0">Premium</span>
+                            {% else %}
+                                <span class="text-xs font-semibold bg-white text-foreground px-2.5 py-1 rounded-md ring-1 ring-border shrink-0">Gratis</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-12 text-center">
+                <a href="{{ url('/templates') }}" class="bg-white text-foreground ring-1 ring-border px-8 py-3.5 rounded-full text-sm font-bold hover:ring-primary hover:text-primary transition-all inline-flex items-center gap-2">
+                    <span>Lihat Semua {{ total_templates ~ ' ' if (total_templates is defined and total_templates > 0) else '' }}Template</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Pricing Section -->
+    {% if tiers|length > 0 %}
+    <section id="harga" class="py-24 px-5 md:px-8 bg-white">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">Harga sederhana &amp; transparan</h2>
+                <p class="text-lg text-secondary">Pilih paket yang paling sesuai untuk hari spesial Anda. Mulai gratis atau upgrade kapan saja melalui Midtrans.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-4 max-w-7xl mx-auto items-stretch">
+                {% for tier in tiers %}
+                    {% set is_featured = tier.slug == 'premium' %}
+                    <div class="{{ 'bg-foreground text-white ring-1 ring-foreground shadow-xl lg:-translate-y-4' if is_featured else 'bg-white text-foreground ring-1 ring-border shadow-sm' }} rounded-3xl p-7 flex flex-col h-full relative">
+                        {% if is_featured %}
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                                Paling Populer
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-5">
+                            <h3 class="text-xl font-bold mb-1.5">{{ tier.name }}</h3>
+                            <p class="text-sm {{ 'text-white/70' if is_featured else 'text-secondary' }} min-h-[2.5rem]">
+                                {% if tier.slug == 'free' %}Cocok untuk mencoba undangan pertama Anda.
+                                {% elif tier.slug == 'basic' %}Ideal untuk acara intim bersama keluarga.
+                                {% elif tier.slug == 'premium' %}Pilihan terlengkap untuk momen pernikahan spesial.
+                                {% else %}Untuk wedding organizer &amp; banyak acara.{% endif %}
+                            </p>
+                        </div>
+
+                        <div class="mb-6">
+                            <span class="text-3xl font-extrabold">{{ tier.formatted_price }}</span>
+                            {% if tier.price_monthly > 0 %}
+                                <span class="text-sm {{ 'text-white/70' if is_featured else 'text-secondary' }}">/bulan</span>
+                            {% else %}
+                                <span class="text-sm {{ 'text-white/70' if is_featured else 'text-secondary' }}">/selamanya</span>
+                            {% endif %}
+                        </div>
+
+                        <ul class="flex flex-col gap-3.5 mb-8 flex-1 text-sm">
+                            <li class="flex items-start gap-3">
+                                <svg class="w-5 h-5 {{ 'text-primary' if is_featured else 'text-success' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                <span>{{ 'Unlimited' if tier.max_active_invitations == -1 else tier.max_active_invitations }} undangan aktif</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <svg class="w-5 h-5 {{ 'text-primary' if is_featured else 'text-success' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                <span>{{ 'Unlimited' if tier.max_gallery_photos == -1 else tier.max_gallery_photos }} foto galeri WebP</span>
+                            </li>
+                            <li class="flex items-start gap-3 {{ '' if tier.custom_slug else ('text-white/40' if is_featured else 'text-secondary opacity-50') }}">
+                                {% if tier.custom_slug %}
+                                    <svg class="w-5 h-5 {{ 'text-primary' if is_featured else 'text-success' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                {% else %}
+                                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                {% endif %}
+                                <span>Custom URL slug</span>
+                            </li>
+                            <li class="flex items-start gap-3 {{ '' if tier.remove_watermark else ('text-white/40' if is_featured else 'text-secondary opacity-50') }}">
+                                {% if tier.remove_watermark %}
+                                    <svg class="w-5 h-5 {{ 'text-primary' if is_featured else 'text-success' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                {% else %}
+                                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                {% endif %}
+                                <span>Tanpa watermark</span>
+                            </li>
+                            <li class="flex items-start gap-3 {{ '' if tier.priority_support else ('text-white/40' if is_featured else 'text-secondary opacity-50') }}">
+                                {% if tier.priority_support %}
+                                    <svg class="w-5 h-5 {{ 'text-primary' if is_featured else 'text-success' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                {% else %}
+                                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                {% endif %}
+                                <span>Dukungan prioritas</span>
+                            </li>
+                        </ul>
+
+                        {% if auth_user %}
+                            <a href="{{ url('/subscription') }}" class="w-full py-3 rounded-xl font-bold text-sm text-center transition-colors {{ 'bg-primary text-white hover:bg-primary-hover' if is_featured else 'bg-white text-foreground ring-1 ring-border hover:bg-muted' }}">
+                                {{ 'Pilih ' ~ tier.name if tier.price_monthly > 0 else 'Kelola Paket' }}
+                            </a>
+                        {% else %}
+                            <button type="button" @click="openModal('signup')" class="w-full py-3 rounded-xl font-bold text-sm text-center transition-colors cursor-pointer {{ 'bg-primary text-white hover:bg-primary-hover' if is_featured else 'bg-white text-foreground ring-1 ring-border hover:bg-muted' }}">
+                                {{ 'Mulai Gratis' if tier.price_monthly == 0 else 'Pilih ' ~ tier.name }}
+                            </button>
+                        {% endif %}
+                    </div>
                 {% endfor %}
             </div>
         </div>
     </section>
     {% endif %}
 
-    <!-- Pricing -->
-    {% if tiers|length > 0 %}
-    <section id="harga" class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
-            <h2 class="text-2xl sm:text-3xl font-bold">Paket Langganan Fleksibel</h2>
-            <p class="text-sm text-[#6A7686]">Mulai dari paket Gratis selamanya atau upgrade ke paket berbayar sesuai kebutuhan.</p>
-        </div>
+    <!-- Footer -->
+    <footer class="bg-white border-t border-border pt-16 pb-8 px-5 md:px-8">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                <div class="md:col-span-1">
+                    <a href="{{ url('/') }}" class="flex items-center gap-2 mb-4">
+                        <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                                <path d="m21 3 1 11h-2"/>
+                                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                                <path d="M3 4h8"/>
+                            </svg>
+                        </div>
+                        <span class="font-bold text-lg tracking-tight text-foreground">{{ app_name }}</span>
+                    </a>
+                    <p class="text-sm text-secondary mb-6">Membuat persiapan undangan pernikahan digital menjadi lebih indah, praktis, dan bebas repot untuk pasangan modern.</p>
+                    <div class="flex items-center gap-4 text-secondary">
+                        <a href="#template" aria-label="Instagram" class="hover:text-primary transition-colors">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                        </a>
+                        <a href="#fitur" aria-label="Twitter" class="hover:text-primary transition-colors">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
+                        </a>
+                        <a href="#harga" aria-label="Facebook" class="hover:text-primary transition-colors">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                        </a>
+                    </div>
+                </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {% for tier in tiers %}
-            <div class="rounded-3xl border p-6 flex flex-col justify-between gap-6 {{ 'border-[#165DFF] bg-[#EFF2F7]/50 ring-2 ring-[#165DFF]/15' if tier.slug == 'premium' else 'border-[#F3F4F3] bg-white' }}">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-bold text-lg">{{ tier.name }}</h3>
-                        {% if tier.slug == "premium" %}
-                            <span class="px-2.5 py-0.5 rounded-full bg-[#165DFF] text-white text-[10px] font-bold">Populer</span>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <span class="text-2xl font-extrabold text-[#080C1A]">{{ tier.formatted_price }}</span>
-                        {% if tier.price_monthly > 0 %}
-                            <span class="text-xs text-[#6A7686]"> / bulan</span>
-                        {% endif %}
-                    </div>
-                    <ul class="space-y-2.5 text-xs text-[#6A7686]">
-                        <li>• {{ 'Unlimited' if tier.max_active_invitations == -1 else tier.max_active_invitations }} undangan aktif</li>
-                        <li>• {{ 'Unlimited' if tier.max_gallery_photos == -1 else tier.max_gallery_photos }} foto galeri per undangan</li>
-                        <li>• Custom URL slug: <strong class="text-[#080C1A]">{{ 'Ya' if tier.custom_slug else 'Auto' }}</strong></li>
-                        <li>• Tanpa watermark: <strong class="text-[#080C1A]">{{ 'Ya' if tier.remove_watermark else 'Tidak' }}</strong></li>
+                <div>
+                    <h4 class="font-bold text-foreground mb-4">Produk</h4>
+                    <ul class="flex flex-col gap-3 text-sm text-secondary">
+                        <li><a href="#fitur" class="hover:text-primary transition-colors">Fitur Utama</a></li>
+                        <li><a href="#template" class="hover:text-primary transition-colors">Koleksi Template</a></li>
+                        <li><a href="#harga" class="hover:text-primary transition-colors">Paket Harga</a></li>
+                        <li><a href="{{ url('/templates') }}" class="hover:text-primary transition-colors">Pratinjau Desain</a></li>
                     </ul>
                 </div>
-                <a href="{{ url('/register') }}" class="block text-center py-2.5 rounded-xl font-semibold text-xs transition-colors {{ 'bg-[#165DFF] text-white hover:bg-[#0E4BD9]' if tier.slug == 'premium' else 'bg-[#EFF2F7] text-[#080C1A] hover:bg-slate-200' }}">
-                    Pilih Paket
-                </a>
-            </div>
-            {% endfor %}
-        </div>
-    </section>
-    {% endif %}
 
-    <footer class="border-t border-[#F3F4F3] py-8 px-4 text-center text-xs text-[#6A7686]">
-        &copy; {{ current_year() }} {{ app_name }}. Dibangun dengan Laravel Rust v{{ laravel_version }}.
+                <div>
+                    <h4 class="font-bold text-foreground mb-4">Akun</h4>
+                    <ul class="flex flex-col gap-3 text-sm text-secondary">
+                        <li><a href="{{ url('/login') }}" class="hover:text-primary transition-colors">Masuk Akun</a></li>
+                        <li><a href="{{ url('/register') }}" class="hover:text-primary transition-colors">Daftar Gratis</a></li>
+                        <li><a href="{{ url('/forgot-password') }}" class="hover:text-primary transition-colors">Lupa Kata Sandi</a></li>
+                        <li><a href="{{ url('/dashboard') }}" class="hover:text-primary transition-colors">Dashboard</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-foreground mb-4">Platform</h4>
+                    <ul class="flex flex-col gap-3 text-sm text-secondary">
+                        <li><a href="{{ url('/subscription') }}" class="hover:text-primary transition-colors">Paket Langganan</a></li>
+                        <li><a href="{{ url('/transactions') }}" class="hover:text-primary transition-colors">Riwayat Transaksi</a></li>
+                        <li><span class="text-secondary/80">Ditenagai Laravel Rust v{{ laravel_version }}</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-border flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-secondary">
+                <p>&copy; {{ current_year() }} {{ app_name }}. Hak cipta dilindungi.</p>
+                <div class="flex items-center gap-1.5">
+                    <span>Dibuat dengan</span>
+                    <svg class="w-4 h-4 text-error fill-current" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    <span>untuk pasangan bahagia</span>
+                </div>
+            </div>
+        </div>
     </footer>
+
+    {% if not auth_user %}
+        <!-- Sign Up Modal -->
+        <div
+            x-show="activeModal === 'signup'"
+            x-cloak
+            x-transition.opacity
+            @click.self="closeModal()"
+            class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="signupModalTitle"
+        >
+            <div
+                x-show="activeModal === 'signup'"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100"
+                class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl"
+            >
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="signupModalTitle" class="text-2xl font-bold text-foreground">Buat Akun Gratis</h3>
+                        <button type="button" @click="closeModal()" aria-label="Tutup" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-muted text-secondary cursor-pointer transition-colors">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ url('/register') }}" class="flex flex-col gap-4">
+                        {{ csrf_field() }}
+                        <div>
+                            <label for="landing-signup-name" class="block text-sm font-medium text-secondary mb-1.5">Nama Lengkap</label>
+                            <input id="landing-signup-name" type="text" name="name" placeholder="Dina Lestari" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+                        <div>
+                            <label for="landing-signup-email" class="block text-sm font-medium text-secondary mb-1.5">Alamat Email</label>
+                            <input id="landing-signup-email" type="email" name="email" placeholder="dina@example.com" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+                        <div>
+                            <label for="landing-signup-password" class="block text-sm font-medium text-secondary mb-1.5">Kata Sandi</label>
+                            <input id="landing-signup-password" type="password" name="password" placeholder="Min. 8 karakter, huruf besar &amp; angka" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+                        <div>
+                            <label for="landing-signup-password-confirmation" class="block text-sm font-medium text-secondary mb-1.5">Konfirmasi Kata Sandi</label>
+                            <input id="landing-signup-password-confirmation" type="password" name="password_confirmation" placeholder="Ulangi kata sandi" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+
+                        <button type="submit" class="w-full bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-primary-hover transition-colors mt-2 cursor-pointer text-sm">
+                            Daftar Gratis
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-secondary mt-6">
+                        Sudah punya akun?
+                        <button type="button" @click="activeModal = 'login'" class="text-primary font-semibold hover:underline cursor-pointer">Masuk</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log In Modal -->
+        <div
+            x-show="activeModal === 'login'"
+            x-cloak
+            x-transition.opacity
+            @click.self="closeModal()"
+            class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="loginModalTitle"
+        >
+            <div
+                x-show="activeModal === 'login'"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100"
+                class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl"
+            >
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="loginModalTitle" class="text-2xl font-bold text-foreground">Selamat Datang Kembali</h3>
+                        <button type="button" @click="closeModal()" aria-label="Tutup" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-muted text-secondary cursor-pointer transition-colors">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ url('/login') }}" class="flex flex-col gap-4">
+                        {{ csrf_field() }}
+                        <div>
+                            <label for="landing-login-email" class="block text-sm font-medium text-secondary mb-1.5">Alamat Email</label>
+                            <input id="landing-login-email" type="email" name="email" placeholder="dina@example.com" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="landing-login-password" class="block text-sm font-medium text-secondary">Kata Sandi</label>
+                                <a href="{{ url('/forgot-password') }}" class="text-xs text-primary font-semibold hover:underline">Lupa sandi?</a>
+                            </div>
+                            <input id="landing-login-password" type="password" name="password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-muted border border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm" required>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 text-xs text-secondary cursor-pointer">
+                            <input type="checkbox" name="remember" value="1" class="custom-checkbox">
+                            <span>Ingat saya di perangkat ini</span>
+                        </label>
+
+                        <button type="submit" class="w-full bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-primary-hover transition-colors mt-2 cursor-pointer text-sm">
+                            Masuk
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-secondary mt-6">
+                        Belum punya akun?
+                        <button type="button" @click="activeModal = 'signup'" class="text-primary font-semibold hover:underline cursor-pointer">Daftar gratis</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
 </body>
 </html>

@@ -1,29 +1,98 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title|default('Classic Floral Ivory — Undangan') }}</title>
     {% include "invitation-templates.partials.theme-head" %}
+    <style>
+        .cf-hero-bg {
+            background-color: var(--inv-secondary);
+            background-image:
+                linear-gradient(180deg, rgba(255, 253, 249, 0.14) 0%, rgba(255, 253, 249, 0.08) 65%, rgba(255, 253, 249, 0.92) 100%),
+                url('/images/templates/classic-floral-ivory.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .cf-canvas {
+            background-color: #fffdf9;
+            background-image:
+                radial-gradient(circle at 0% 18%, color-mix(in srgb, var(--inv-accent) 16%, transparent) 0%, transparent 38%),
+                radial-gradient(circle at 100% 62%, color-mix(in srgb, var(--inv-accent) 14%, transparent) 0%, transparent 40%);
+        }
+        .cf-frame {
+            box-shadow:
+                0 0 0 1px color-mix(in srgb, var(--inv-accent) 65%, transparent),
+                0 0 0 7px rgba(255, 255, 255, 0.72),
+                0 0 0 8px color-mix(in srgb, var(--inv-accent) 45%, transparent),
+                0 24px 60px -18px rgba(80, 52, 28, 0.18);
+        }
+    </style>
 </head>
 <body class="inv-body min-h-screen flex flex-col items-center overflow-x-hidden">
-    <main class="inv-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-3xl min-h-screen shadow-2xl flex flex-col overflow-hidden">
-        <header class="px-6 sm:px-10 pt-12 pb-10 text-center relative" style="background-color: var(--inv-secondary);">
-            <div class="border-2 p-6 sm:p-10 rounded-2xl bg-white/85 backdrop-blur-sm space-y-3 max-w-2xl mx-auto" style="border-color: var(--inv-accent);">
-                <p class="text-[11px] uppercase tracking-[0.28em] font-semibold" style="color: var(--inv-primary);">
-                    The Wedding Of
+    <main class="inv-canvas cf-canvas w-full md:max-w-2xl lg:max-w-5xl md:my-8 md:rounded-[2rem] min-h-screen shadow-2xl flex flex-col overflow-hidden">
+        <!-- Classic Fine-Art Stationery Hero -->
+        <header class="cf-hero-bg relative px-5 sm:px-10 pt-14 sm:pt-20 pb-12 sm:pb-16 text-center overflow-hidden">
+            <!-- Corner Gold Filigree Ornaments -->
+            <svg class="absolute top-4 left-4 w-12 h-12 sm:w-16 sm:h-16 opacity-60 pointer-events-none" style="color: var(--inv-accent);" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2">
+                <path d="M4 60V20C4 11.163 11.163 4 20 4h40"/>
+                <path d="M12 44V24c0-6.627 5.373-12 12-12h20"/>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+            </svg>
+            <svg class="absolute top-4 right-4 w-12 h-12 sm:w-16 sm:h-16 opacity-60 pointer-events-none -scale-x-100" style="color: var(--inv-accent);" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2">
+                <path d="M4 60V20C4 11.163 11.163 4 20 4h40"/>
+                <path d="M12 44V24c0-6.627 5.373-12 12-12h20"/>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+            </svg>
+
+            <div class="cf-frame relative max-w-xl mx-auto rounded-t-[999px] rounded-b-3xl bg-white/88 backdrop-blur-sm px-6 sm:px-12 pt-14 sm:pt-16 pb-10 sm:pb-12 space-y-5">
+                <!-- Wax-Seal Style Monogram -->
+                <div class="mx-auto w-16 h-16 rounded-full flex items-center justify-center border shadow-md" style="background-color: var(--inv-secondary); border-color: var(--inv-accent); color: var(--inv-primary);">
+                    <span class="inv-heading text-lg font-bold tracking-wider">
+                        {{ (data.bride_nickname|default(data.bride_name))[:1]|upper }}<span class="mx-0.5 text-sm font-normal" style="color: var(--inv-accent);">&amp;</span>{{ (data.groom_nickname|default(data.groom_name))[:1]|upper }}
+                    </span>
+                </div>
+
+                <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.38em] font-semibold" style="color: var(--inv-accent);">
+                    The Wedding Celebration Of
                 </p>
-                <h1 class="inv-heading text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight" style="color: var(--inv-primary);">
-                    {{ data.bride_name }} <br>
-                    <span class="text-2xl font-normal" style="color: var(--inv-accent);">&amp;</span> <br>
-                    {{ data.groom_name }}
+
+                <h1 class="inv-heading text-3xl sm:text-5xl font-bold leading-[1.15] tracking-tight" style="color: var(--inv-primary);">
+                    <span>{{ data.bride_name }}</span>
+                    <span class="block inv-heading text-2xl sm:text-3xl font-normal italic my-1.5" style="color: var(--inv-accent);">&amp;</span>
+                    <span>{{ data.groom_name }}</span>
                 </h1>
-                <p class="text-xs sm:text-sm font-medium text-slate-600 pt-1">
-                    {{ data.primary_event_date }}
-                </p>
-                <div class="pt-3">
-                    <button type="button" data-open-invitation onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})" class="inv-btn inline-block px-6 py-2.5 text-xs font-bold tracking-wide shadow-sm cursor-pointer">
-                        Buka Undangan
+
+                <!-- Ornamental Floral Rule -->
+                <div class="flex items-center justify-center gap-3 py-1">
+                    <span class="h-px w-12 sm:w-16" style="background-color: var(--inv-accent);"></span>
+                    <svg class="w-5 h-5" style="color: var(--inv-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                        <path d="M12 3c2 3 5 4.5 5 8a5 5 0 0 1-10 0c0-3.5 3-5 5-8Z"/>
+                        <path d="M12 16v5"/>
+                        <path d="M9 19c1.5-.8 4.5-.8 6 0"/>
+                    </svg>
+                    <span class="h-px w-12 sm:w-16" style="background-color: var(--inv-accent);"></span>
+                </div>
+
+                <div class="space-y-1">
+                    <p class="text-xs sm:text-sm font-semibold tracking-wide text-slate-700">{{ data.primary_event_date }}</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">{{ data.primary_event_location }}</p>
+                </div>
+
+                <div class="mx-auto max-w-xs rounded-2xl px-4 py-2.5 border text-center" style="background-color: var(--inv-secondary); border-color: color-mix(in srgb, var(--inv-accent) 45%, transparent);">
+                    <p class="text-[10px] uppercase tracking-[0.22em] text-slate-500">Kepada Yth.</p>
+                    <p class="text-xs sm:text-sm font-bold mt-0.5 truncate" style="color: var(--inv-primary);">{{ data.guest_name }}</p>
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="button"
+                        data-open-invitation
+                        onclick="document.getElementById('invitation-content')?.scrollIntoView({behavior:'smooth'})"
+                        class="inv-btn inline-flex items-center justify-center gap-2 px-8 py-3 text-xs font-bold uppercase tracking-[0.18em] shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        <span>Buka Undangan</span>
                     </button>
                 </div>
             </div>

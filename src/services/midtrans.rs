@@ -186,38 +186,41 @@ pub async fn create_snap_token(
     Ok(token.to_owned())
 }
 
-pub async fn handle_webhook(
-    config: &MidtransConfig,
-    payload: MidtransWebhookPayload,
+#[derive(Debug, Clone)]
+pub struct StatusSyncOutcome {
+    pub transaction: Transaction,
+    pub found_in_midtrans: bool,
+    pub status_changed: bool,
+}
+
+pub async fn apply_status_update(
+    order_id: &str,
+    gross_amount: Option<&str>,
+    transaction_status: &str,
+    fraud_status: Option<&str>,
+    transaction_id: Option<String>,
+    payment_type: Option<String>,
     raw_payload: Value,
 ) -> laravel::Result<Transaction> {
-    let order_id = payload.order_id.as_deref().unwrap_or_default().trim();
-    let status_code = payload.status_code.as_deref().unwrap_or_default().trim();
-    let gross_amount = payload.gross_amount.as_deref().unwrap_or_default().trim();
-    let signature_key = payload.signature_key.as_deref().unwrap_or_default().trim();
-    let server_key = config.server_key.as_deref().unwrap_or_default().trim();
+    let mapped_status = map_transaction_status(transaction_status, fraud_status);
 
-    if !is_valid_signature(server_key, order_id, status_code, gross_amount, signature_key) {
-        laravel::abort!(403, "Signature Midtrans tidak valid.");
-    }
-
-    let mapped_status = map_transaction_status(
-        payload.transaction_status.as_deref().unwrap_or_default(),
-        payload.fraud_status.as_deref(),
-    );
-
-    let parsed_gross = gross_amount
-        .split('.')
-        .next()
-        .and_then(|whole| whole.parse::<i32>().ok())
-        .unwrap_or(-1);
+    let parsed_gross = gross_amount.map(|amount| {
+        amount
+            .trim()
+            .split('.')
+            .next()
+            .and_then(|whole| whole.parse::<i32>().ok())
+            .unwrap_or(-1)
+    });
 
     db::transaction(async |_| {
         let mut transaction = Transaction::first_where(Transaction::midtrans_order_id.eq(order_id))
             .await?
             .or_abort(404)?;
 
-        if parsed_gross != transaction.amount {
+        if let Some(gross) = parsed_gross
+            && gross != transaction.amount
+        {
             laravel::abort!(422, "Nominal pembayaran tidak sesuai dengan transaksi.");
         }
 
@@ -234,14 +237,8 @@ pub async fn handle_webhook(
             transaction.paid_at
         };
 
-        let next_tx_id = payload
-            .transaction_id
-            .clone()
-            .or_else(|| transaction.midtrans_transaction_id.clone());
-        let next_payment_type = payload
-            .payment_type
-            .clone()
-            .or_else(|| transaction.payment_type.clone());
+        let next_tx_id = transaction_id.or_else(|| transaction.midtrans_transaction_id.clone());
+        let next_payment_type = payment_type.or_else(|| transaction.payment_type.clone());
 
         update!(transaction {
             status: next_status,
@@ -276,4 +273,148 @@ pub async fn handle_webhook(
         Ok(transaction)
     })
     .await
+}
+
+pub async fn handle_webhook(
+    config: &MidtransConfig,
+    payload: MidtransWebhookPayload,
+    raw_payload: Value,
+) -> laravel::Result<Transaction> {
+    let order_id = payload.order_id.as_deref().unwrap_or_default().trim();
+    let status_code = payload.status_code.as_deref().unwrap_or_default().trim();
+    let gross_amount = payload.gross_amount.as_deref().unwrap_or_default().trim();
+    let signature_key = payload.signature_key.as_deref().unwrap_or_default().trim();
+    let secret_key = config.webhook_secret_key();
+
+    if !is_valid_signature(secret_key, order_id, status_code, gross_amount, signature_key) {
+        laravel::abort!(403, "Signature Midtrans tidak valid.");
+    }
+
+    apply_status_update(
+        order_id,
+        Some(gross_amount),
+        payload.transaction_status.as_deref().unwrap_or_default(),
+        payload.fraud_status.as_deref(),
+        payload.transaction_id,
+        payload.payment_type,
+        raw_payload,
+    )
+    .await
+}
+
+pub async fn sync_transaction_status(
+    config: &MidtransConfig,
+    transaction: &Transaction,
+) -> laravel::Result<StatusSyncOutcome> {
+    if transaction.status == Transaction::STATUS_SUCCESS {
+        return Ok(StatusSyncOutcome {
+            transaction: transaction.clone(),
+            found_in_midtrans: true,
+            status_changed: false,
+        });
+    }
+
+    let server_key = config.server_key.as_deref().unwrap_or_default().trim();
+    if server_key.is_empty() {
+        return Err(laravel::Error::msg(
+            "Kredensial Midtrans belum dikonfigurasi pada server.",
+        ));
+    }
+
+    let response = client::get(config.status_api_url(&transaction.midtrans_order_id))
+        .basic_auth(server_key, "")
+        .accept_json()
+        .await?;
+
+    if response.status().as_u16() == 404 {
+        return Ok(StatusSyncOutcome {
+            transaction: transaction.clone(),
+            found_in_midtrans: false,
+            status_changed: false,
+        });
+    }
+
+    if response.failed() {
+        tracing::error!(
+            order_id = %transaction.midtrans_order_id,
+            status = %response.status(),
+            body = %response.text(),
+            "Midtrans transaction status check failed"
+        );
+        return Err(laravel::Error::msg(
+            "Gagal menghubungi API status Midtrans. Silakan coba beberapa saat lagi.",
+        ));
+    }
+
+    let body: Value = response.json()?;
+    let api_status_code = body.get("status_code").and_then(Value::as_str).unwrap_or_default();
+    let tx_status = body
+        .get("transaction_status")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_owned();
+
+    // Midtrans Status API returns HTTP 200 with JSON status_code "404" when checkout was abandoned.
+    if api_status_code == "404" || tx_status.is_empty() {
+        return Ok(StatusSyncOutcome {
+            transaction: transaction.clone(),
+            found_in_midtrans: false,
+            status_changed: false,
+        });
+    }
+
+    let gross_amount = body.get("gross_amount").and_then(Value::as_str).map(ToOwned::to_owned);
+    let fraud_status = body.get("fraud_status").and_then(Value::as_str).map(ToOwned::to_owned);
+    let tx_id = body
+        .get("transaction_id")
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned);
+    let payment_type = body.get("payment_type").and_then(Value::as_str).map(ToOwned::to_owned);
+
+    let prev_status = transaction.status.clone();
+    let updated = apply_status_update(
+        &transaction.midtrans_order_id,
+        gross_amount.as_deref(),
+        &tx_status,
+        fraud_status.as_deref(),
+        tx_id,
+        payment_type,
+        body,
+    )
+    .await?;
+
+    let status_changed = updated.status != prev_status;
+    Ok(StatusSyncOutcome {
+        transaction: updated,
+        found_in_midtrans: true,
+        status_changed,
+    })
+}
+
+pub async fn sync_order_by_id_for_user(
+    config: &MidtransConfig,
+    user_id: i64,
+    order_id: &str,
+) -> Option<StatusSyncOutcome> {
+    let trimmed = order_id.trim();
+    if trimmed.is_empty() || !config.is_configured() {
+        return None;
+    }
+
+    let tx = Transaction::first_where(Transaction::midtrans_order_id.eq(trimmed) & Transaction::user_id.eq(user_id))
+        .await
+        .ok()??;
+
+    if tx.status != Transaction::STATUS_PENDING {
+        return None;
+    }
+
+    match sync_transaction_status(config, &tx).await {
+        Ok(outcome) => Some(outcome),
+        Err(error) => {
+            tracing::warn!(order_id = trimmed, error = %error, "Auto-sync Midtrans status skipped");
+            None
+        }
+    }
 }

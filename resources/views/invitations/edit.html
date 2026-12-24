@@ -130,13 +130,34 @@
                     </label>
 
                     <div x-show="couple.music_enabled" class="space-y-2 pt-1">
-                        <label class="block text-xs font-semibold">Sumber Audio (Preset atau URL HTTPS)</label>
-                        <select x-model="couple.music_url" @change="markDirty()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none">
+                        <label class="block text-xs font-semibold">Sumber Audio (Preset, Link YouTube, atau URL File Audio HTTPS)</label>
+                        <select
+                            :value="musicPresetValue"
+                            @change="if ($event.target.value !== '__custom__') { couple.music_url = $event.target.value; markDirty(); }"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none"
+                        >
                             {% for preset in music_presets %}
                                 <option value="{{ preset.0 }}">{{ preset.1 }}</option>
                             {% endfor %}
+                            <option value="__custom__">URL Kustom (Link YouTube / MP3 HTTPS)</option>
                         </select>
-                        <input type="text" x-model="couple.music_url" @input="markDirty()" placeholder="audio/romantic-piano.wav atau https://..." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none">
+                        <input
+                            type="text"
+                            x-model="couple.music_url"
+                            @input="markDirty()"
+                            placeholder="https://www.youtube.com/watch?v=... atau https://.../lagu.mp3"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#165DFF]"
+                        >
+                        <template x-if="detectedYoutubeId">
+                            <p class="text-[11px] font-medium text-[#165DFF]">
+                                Link YouTube terdeteksi (Video ID: <span class="font-mono font-bold" x-text="detectedYoutubeId"></span>). Pastikan video mengizinkan pemutaran embed.
+                            </p>
+                        </template>
+                        <template x-if="!detectedYoutubeId">
+                            <p class="text-[11px] text-[#6A7686]">
+                                Mendukung preset bawaan, link video YouTube (<code class="font-mono">youtube.com/watch?v=...</code> / <code class="font-mono">youtu.be/...</code>), atau URL langsung file audio (<code class="font-mono">.mp3</code> / <code class="font-mono">.wav</code>).
+                            </p>
+                        </template>
                     </div>
                 </div>
 
@@ -591,6 +612,33 @@ document.addEventListener('alpine:init', () => {
         },
         get previewUrl() {
             return '{{ url("/invitations/" ~ invitation.id ~ "/render") }}?v=' + this.previewSeed;
+        },
+        get musicPresetValue() {
+            const presets = [{% for preset in music_presets %}{{ preset.0|js }}, {% endfor %}];
+            return presets.includes(this.couple.music_url) ? this.couple.music_url : '__custom__';
+        },
+        get detectedYoutubeId() {
+            const raw = (this.couple.music_url || '').trim();
+            if (!raw) return '';
+            try {
+                const parsed = new URL(raw);
+                const host = parsed.hostname.toLowerCase();
+                if (host === 'youtu.be' || host === 'www.youtu.be') {
+                    return parsed.pathname.split('/').filter(Boolean)[0] || '';
+                }
+                if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+                    const segs = parsed.pathname.split('/').filter(Boolean);
+                    if (segs.length === 0 || segs[0] === 'watch') {
+                        return parsed.searchParams.get('v') || '';
+                    }
+                    if (['embed', 'shorts', 'live', 'v'].includes(segs[0]) && segs[1]) {
+                        return segs[1];
+                    }
+                }
+            } catch {
+                return '';
+            }
+            return '';
         },
         init() {
             setInterval(() => {

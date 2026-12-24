@@ -102,6 +102,18 @@ pub fn is_valid_blade_path(path: &str) -> bool {
     LAYOUTS.iter().any(|layout| layout.key == path)
 }
 
+pub fn public_thumbnail_url(path: Option<&str>) -> Option<String> {
+    let trimmed = path?.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") || trimmed.starts_with('/') {
+        Some(trimmed.to_owned())
+    } else {
+        Some(format!("/storage/{}", trimmed.trim_start_matches('/')))
+    }
+}
+
 pub fn layout_label(path: &str) -> &str {
     LAYOUTS
         .iter()
