@@ -1,13 +1,17 @@
 use std::collections::HashSet;
 use std::net::IpAddr;
 use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use laravel::db::{self, col};
+use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit, Quota, TooManyAttempts};
+use laravel::storage::{self, Bytes};
 use laravel::validation::InvalidInput;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::models::{Invitation, Wish};
 use crate::services::invitation as invitation_service;
@@ -17,6 +21,17 @@ pub const MIN_GUEST_NAME_CHARS: usize = 2;
 pub const MAX_GUEST_NAME_CHARS: usize = 80;
 pub const MAX_MESSAGE_CHARS: usize = 500;
 pub const RATE_LIMIT_WINDOW_SECS: i64 = 5 * 60;
+pub const MAX_VOICE_NOTE_BYTES: u64 = 2 * 1024 * 1024;
+pub const MAX_VOICE_NOTE_DURATION_SEC: i32 = 60;
+
+pub const ALLOWED_STICKERS: &[(&str, &str)] = &[
+    ("sakinah", "Sakinah"),
+    ("selamat", "Selamat"),
+    ("doa", "Doa Baik"),
+    ("cinta", "Langgeng"),
+    ("sehat", "Berkah"),
+    ("meriah", "Meriah"),
+];
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct WishSubmitInput {
@@ -26,6 +41,8 @@ pub struct WishSubmitInput {
     pub message: Option<String>,
     #[serde(default)]
     pub attendance: Option<String>,
+    #[serde(default)]
+    pub sticker_key: Option<String>,
     /// Honeypot anti-bot field; must stay empty for real guests.
     #[serde(default)]
     pub website: Option<String>,
@@ -38,6 +55,10 @@ pub struct PublicWishItem {
     pub attendance: String,
     pub attendance_label: String,
     pub message: String,
+    pub sticker_key: Option<String>,
+    pub sticker_url: Option<String>,
+    pub voice_note_url: Option<String>,
+    pub voice_note_duration_sec: Option<i32>,
     pub created_at_label: String,
 }
 
@@ -81,6 +102,7 @@ pub struct ValidatedWishData {
     pub guest_name: String,
     pub message: String,
     pub attendance: String,
+    pub sticker_key: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -211,13 +233,62 @@ pub fn normalize_attendance(raw: Option<&str>) -> Option<String> {
     }
 }
 
+pub fn sticker_url_for(key: &str) -> Option<String> {
+    ALLOWED_STICKERS
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(k, _)| format!("/images/stickers/{k}.svg"))
+}
+
+pub fn normalize_sticker_key(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim().to_ascii_lowercase();
+    if trimmed.is_empty() {
+        return None;
+    }
+    ALLOWED_STICKERS
+        .iter()
+        .find(|(k, _)| *k == trimmed)
+        .map(|(k, _)| (*k).to_owned())
+}
+
+pub fn is_valid_voice_note_magic_bytes(ext: &str, bytes: &[u8]) -> bool {
+    if bytes.len() < 12 {
+        return false;
+    }
+    match ext {
+        "webm" => bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]),
+        "ogg" => bytes.starts_with(b"OggS"),
+        "mp3" => bytes.starts_with(b"ID3") || (bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0),
+        "m4a" => &bytes[4..8] == b"ftyp",
+        "wav" => bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WAVE",
+        _ => false,
+    }
+}
+
+pub fn voice_note_url_for(path: Option<&str>) -> Option<String> {
+    let trimmed = path?.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    Some(format!("/storage/{}", trimmed.trim_start_matches('/')))
+}
+
 pub fn validate_wish_input(input: &WishSubmitInput) -> laravel::Result<ValidatedWishData> {
+    validate_wish_input_with_mode(input, false)
+}
+
+fn validate_wish_input_with_mode(
+    input: &WishSubmitInput,
+    allow_empty_message: bool,
+) -> laravel::Result<ValidatedWishData> {
     let guest_name = sanitize_wish_text(input.guest_name.as_deref())
         .replace('\n', " ")
         .trim()
         .to_owned();
     let message = sanitize_wish_text(input.message.as_deref());
     let attendance = normalize_attendance(input.attendance.as_deref());
+    let raw_sticker = input.sticker_key.as_deref().map(str::trim).unwrap_or_default();
+    let sticker_key = normalize_sticker_key(input.sticker_key.as_deref());
 
     let mut errors = InvalidInput::new();
 
@@ -231,15 +302,19 @@ pub fn validate_wish_input(input: &WishSubmitInput) -> laravel::Result<Validated
         errors.add("guest_name", "Nama mengandung kata yang tidak pantas.");
     }
 
-    if message.is_empty() {
+    if !allow_empty_message && message.is_empty() {
         errors.add("message", "Ucapan & doa wajib diisi.");
     } else if message.chars().count() > MAX_MESSAGE_CHARS {
         errors.add("message", "Ucapan & doa maksimal 500 karakter.");
-    } else if contains_profanity(&message) {
+    } else if !message.is_empty() && contains_profanity(&message) {
         errors.add(
             "message",
             "Ucapan mengandung kata yang tidak pantas. Mohon gunakan bahasa yang sopan.",
         );
+    }
+
+    if !raw_sticker.is_empty() && sticker_key.is_none() {
+        errors.add("sticker_key", "Stiker yang dipilih tidak valid.");
     }
 
     let valid_attendance = match attendance {
@@ -254,10 +329,17 @@ pub fn validate_wish_input(input: &WishSubmitInput) -> laravel::Result<Validated
         return Err(errors.into());
     }
 
+    let final_message = if allow_empty_message && message.is_empty() {
+        "Mengirimkan pesan suara untuk kedua mempelai.".to_owned()
+    } else {
+        message
+    };
+
     Ok(ValidatedWishData {
         guest_name,
-        message,
+        message: final_message,
         attendance: valid_attendance,
+        sticker_key,
     })
 }
 
@@ -288,12 +370,19 @@ pub fn format_wait_duration(seconds: u64) -> String {
 }
 
 pub fn to_public_item(wish: &Wish) -> PublicWishItem {
+    let sticker_url = wish.sticker_key.as_deref().and_then(sticker_url_for);
+    let voice_note_url = voice_note_url_for(wish.voice_note_path.as_deref());
+
     PublicWishItem {
         id: wish.id,
         name: wish.guest_name.clone(),
         attendance: wish.attendance.clone(),
         attendance_label: wish.attendance_label().to_owned(),
         message: wish.message.clone(),
+        sticker_key: wish.sticker_key.clone(),
+        sticker_url,
+        voice_note_url,
+        voice_note_duration_sec: wish.voice_note_duration_sec,
         created_at_label: invitation_service::format_timestamp_for_ui(wish.created_at),
     }
 }
@@ -384,6 +473,7 @@ pub async fn submit_wish(
         guest_name: validated.guest_name,
         message: validated.message,
         attendance: validated.attendance,
+        sticker_key: validated.sticker_key,
         ip_address: Some(client_ip.to_string()),
         is_visible,
     })
@@ -481,12 +571,157 @@ pub async fn set_wish_visibility(invitation: &Invitation, wish_id: i64, is_visib
     Ok(wish)
 }
 
+pub async fn submit_voice_note_wish(
+    invitation: &Invitation,
+    input: &WishSubmitInput,
+    file: UploadedFile,
+    duration_sec: Option<i32>,
+    client_ip: IpAddr,
+) -> laravel::Result<Result<CreatedWishOutcome, TooManyAttempts>> {
+    if is_honeypot_triggered(input) {
+        let wall = load_wall_page(invitation.id, 1).await?;
+        return Ok(Ok(CreatedWishOutcome {
+            honeypot_dropped: true,
+            pending_moderation: false,
+            wish: None,
+            summary: wall.summary,
+            message: "Terima kasih atas ucapan dan doa Anda.".to_owned(),
+        }));
+    }
+
+    if let Err(too_many) = check_ip_rate_limit(client_ip).await? {
+        return Ok(Err(too_many));
+    }
+
+    let validated = validate_wish_input_with_mode(input, true)?;
+
+    let mut errors = InvalidInput::new();
+    if let Some(sec) = duration_sec
+        && !(1..=MAX_VOICE_NOTE_DURATION_SEC).contains(&sec)
+    {
+        errors.add("duration_sec", "Durasi pesan suara maksimal 60 detik.");
+    }
+
+    if file.size() == 0 {
+        errors.add("voice_note", "File pesan suara tidak boleh kosong.");
+    } else if file.size() > MAX_VOICE_NOTE_BYTES {
+        errors.add("voice_note", "Ukuran maksimal pesan suara adalah 2 MB.");
+    }
+
+    let ext = file.extension().map(|e| e.to_ascii_lowercase()).unwrap_or_default();
+    let ext_ok = matches!(ext.as_str(), "webm" | "ogg" | "m4a" | "mp3" | "wav");
+    let mime = file.content_type().map(|m| m.to_ascii_lowercase()).unwrap_or_default();
+    let mime_base = mime.split(';').next().unwrap_or_default().trim();
+    let mime_ok = matches!(
+        mime_base,
+        "audio/webm"
+            | "video/webm"
+            | "audio/ogg"
+            | "application/ogg"
+            | "audio/mp4"
+            | "audio/x-m4a"
+            | "audio/m4a"
+            | "audio/mpeg"
+            | "audio/mp3"
+            | "audio/wav"
+            | "audio/x-wav"
+            | "audio/wave"
+            | "application/octet-stream"
+    );
+
+    if !ext_ok || !mime_ok {
+        errors.add(
+            "voice_note",
+            "Format pesan suara hanya mendukung WEBM, OGG, M4A, MP3, atau WAV.",
+        );
+    }
+
+    if !errors.is_empty() {
+        return Err(errors.into());
+    }
+
+    let bytes = file.bytes().await?;
+    if !is_valid_voice_note_magic_bytes(&ext, &bytes) {
+        let mut magic_err = InvalidInput::new();
+        magic_err.add(
+            "voice_note",
+            "Isi file pesan suara tidak valid atau tidak sesuai format audio.",
+        );
+        return Err(magic_err.into());
+    }
+
+    let now_nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let mut hasher = Sha256::new();
+    hasher.update(invitation.id.to_le_bytes());
+    hasher.update(now_nanos.to_le_bytes());
+    hasher.update(&bytes[..bytes.len().min(512)]);
+    let digest = hex::encode(hasher.finalize());
+    let stored_path = format!("invitations/{}/wishes/vn-{}.{ext}", invitation.id, &digest[..24]);
+
+    let disk = storage::disk("public")?;
+    disk.put(&stored_path, Bytes::from(bytes)).await?;
+
+    let is_visible = invitation.wishes_auto_approve;
+    let create_res = create!(Wish {
+        invitation_id: invitation.id,
+        guest_name: validated.guest_name,
+        message: validated.message,
+        attendance: validated.attendance,
+        sticker_key: validated.sticker_key,
+        voice_note_path: Some(stored_path.clone()),
+        voice_note_duration_sec: duration_sec,
+        ip_address: Some(client_ip.to_string()),
+        is_visible,
+    })
+    .await;
+
+    let saved = match create_res {
+        Ok(row) => row,
+        Err(err) => {
+            let _ = disk.delete(&stored_path).await;
+            return Err(err);
+        }
+    };
+
+    hit_ip_rate_limit(client_ip).await?;
+    let wall = load_wall_page(invitation.id, 1).await?;
+
+    if is_visible {
+        Ok(Ok(CreatedWishOutcome {
+            honeypot_dropped: false,
+            pending_moderation: false,
+            wish: Some(to_public_item(&saved)),
+            summary: wall.summary,
+            message: "Ucapan & pesan suara Anda berhasil dikirim!".to_owned(),
+        }))
+    } else {
+        Ok(Ok(CreatedWishOutcome {
+            honeypot_dropped: false,
+            pending_moderation: true,
+            wish: None,
+            summary: wall.summary,
+            message: "Terima kasih! Pesan suara Anda menunggu persetujuan mempelai.".to_owned(),
+        }))
+    }
+}
+
 pub async fn delete_wish(invitation: &Invitation, wish_id: i64) -> laravel::Result<()> {
     let wish = Wish::find_or_fail(wish_id).await?;
     if wish.invitation_id != invitation.id {
         laravel::abort!(404);
     }
 
+    let vn_path = wish.voice_note_path.clone();
     wish.delete().await?;
+
+    if let Some(path) = vn_path
+        && let Ok(disk) = storage::disk("public")
+    {
+        let _ = disk.delete(&path).await;
+    }
+
     Ok(())
 }

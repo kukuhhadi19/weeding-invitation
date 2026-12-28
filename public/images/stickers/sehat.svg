@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#ECFDF5" stroke="#3B261C" stroke-width="3"/>
+  <path d="M32 43V27" stroke="#3B261C" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M32 32c-8 0-12-5-12-12 7 0 12 5 12 12Z" fill="#3F624D" stroke="#3B261C" stroke-width="2"/>
+  <path d="M32 29c8 0 12-5 12-12-7 0-12 5-12 12Z" fill="#5C8D7B" stroke="#3B261C" stroke-width="2"/>
+  <circle cx="32" cy="14" r="4" fill="#E1C27A" stroke="#3B261C" stroke-width="1.8"/>
+  <text x="32" y="56" text-anchor="middle" font-size="8" font-weight="700" fill="#213F35" font-family="sans-serif">BERKAH</text>
+</svg>

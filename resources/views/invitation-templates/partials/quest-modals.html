@@ -312,11 +312,24 @@
             >ESC</button>
         </div>
 
-        <div class="p-5 text-center space-y-2.5">
+        <div class="p-5 text-center space-y-3">
             <img src="/images/templates/kampung-bahagia-quest/icons/photobooth.svg" alt="" class="kbq-pixel size-12 mx-auto" aria-hidden="true">
-            <p class="text-xs leading-relaxed text-[#213F35]" x-text="t('photoboothSoon')">
-                Saung Foto interaktif (Virtual Photobooth) sedang disiapkan pada fase Q3.
+            <p class="text-xs leading-relaxed text-[#213F35]">
+                Abadikan momen hangat di Saung Foto! Semua foto diproses langsung di perangkat Anda tanpa dikirim ke server.
             </p>
+            {% if is_public_view and invitation is defined %}
+                <a
+                    href="{{ url('/' ~ invitation.slug ~ '/photobooth') }}"
+                    data-quest-photobooth-link
+                    class="kbq-btn-gold inv-heading w-full inline-flex items-center justify-center rounded-[8px] py-2.5 px-4 text-lg leading-none tracking-wide"
+                >BUKA VIRTUAL PHOTOBOOTH</a>
+            {% elif template is defined %}
+                <a
+                    href="{{ url('/templates/' ~ template.slug ~ '/photobooth') }}"
+                    data-quest-photobooth-link
+                    class="kbq-btn-gold inv-heading w-full inline-flex items-center justify-center rounded-[8px] py-2.5 px-4 text-lg leading-none tracking-wide"
+                >COBA VIRTUAL PHOTOBOOTH</a>
+            {% endif %}
         </div>
     </div>
 </div>

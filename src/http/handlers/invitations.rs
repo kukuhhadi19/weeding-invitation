@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::models::{
     Category, Event, GalleryPhoto, GiftAccount, Invitation, InvitationPolicy, QuestGreetingLine, Template, User,
 };
-use crate::services::{gallery, invitation as invitation_service, quest, subscription, theme_config, wish};
+use crate::services::{gallery, invitation as invitation_service, privacy, quest, subscription, theme_config, wish};
 
 #[derive(Serialize)]
 struct InvitationListItem {
@@ -63,12 +63,6 @@ pub struct CreateInvitationQuery {
 pub struct EditInvitationQuery {
     #[default = "couple".to_owned()]
     tab: String,
-}
-
-#[laravel::query]
-pub struct PublicGuestQuery {
-    #[default]
-    to: String,
 }
 
 #[laravel::input]
@@ -910,7 +904,7 @@ pub async fn render(user: Authenticated<User>, Params(id): Params<i64>) -> larav
     render_invitation_view(&invitation, &template, None, false, show_watermark).await
 }
 
-pub async fn public_show(Params(slug): Params<String>, Query(guest): Query<PublicGuestQuery>) -> laravel::Result<View> {
+pub async fn public_show(Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
     if invitation_service::is_reserved_slug(&slug) {
         laravel::abort!(404);
     }
@@ -919,6 +913,10 @@ pub async fn public_show(Params(slug): Params<String>, Query(guest): Query<Publi
         Invitation::first_where(Invitation::slug.eq(&slug) & Invitation::status.eq(Invitation::STATUS_PUBLISHED))
             .await?
             .or_abort(404)?;
+
+    if !privacy::is_request_authorized(&invitation, &request).await? {
+        return Ok(privacy::locked_gate_view(&invitation, None, StatusCode::OK));
+    }
 
     let template = Template::find(invitation.template_id).await?.or_abort(404)?;
     if !theme_config::is_valid_blade_path(&template.blade_path) {
@@ -931,8 +929,176 @@ pub async fn public_show(Params(slug): Params<String>, Query(guest): Query<Publi
         None => true,
     };
 
-    let guest_param = opt_str(&guest.to);
-    render_invitation_view(&invitation, &template, guest_param.as_deref(), true, show_watermark).await
+    let guest_param = privacy::extract_query_param(&request, "to");
+    let rendered = render_invitation_view(&invitation, &template, guest_param.as_deref(), true, show_watermark)
+        .await?
+        .into_response();
+
+    let with_cookie = if invitation.is_private
+        && !privacy::has_valid_unlock_cookie(&invitation, &request)
+        && privacy::extract_guest_token(&request).is_some()
+    {
+        rendered.with_cookie(privacy::build_unlock_cookie(&invitation))
+    } else {
+        rendered
+    };
+
+    Ok(privacy::apply_robots_header(with_cookie, &invitation))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct PrivacyUpdateForm {
+    #[serde(default)]
+    is_private: bool,
+    #[serde(default)]
+    access_code: Option<String>,
+    #[serde(default)]
+    clear_pin: bool,
+    #[serde(default)]
+    private_message: Option<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct UnlockInvitationForm {
+    #[serde(default)]
+    access_code: Option<String>,
+}
+
+pub async fn update_privacy(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: PrivacyUpdateForm = request.parse()?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let input = privacy::PrivacyUpdateInput {
+        is_private: form.is_private,
+        access_code: form.access_code,
+        clear_pin: form.clear_pin,
+        private_message: form.private_message,
+    };
+    privacy::update_privacy(&mut invitation, &input).await?;
+
+    let has_pin = invitation.access_code_hash.is_some();
+    let msg = if invitation.is_private {
+        "Pengaturan Private Mode berhasil disimpan. Undangan kini terlindungi dan tidak diindeks."
+    } else {
+        "Pengaturan privasi disimpan. Undangan kini dapat diakses publik."
+    };
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "is_private": invitation.is_private,
+            "has_access_code": has_pin,
+            "private_message": invitation.private_message,
+            "message": msg,
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=publish"))
+        .with("status", msg)
+        .into_response())
+}
+
+pub async fn unlock(Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
+    if invitation_service::is_reserved_slug(&slug) {
+        laravel::abort!(404);
+    }
+
+    let client_ip = request.ip();
+    let expects_json = request.expects_json();
+    let invitation =
+        Invitation::first_where(Invitation::slug.eq(&slug) & Invitation::status.eq(Invitation::STATUS_PUBLISHED))
+            .await?
+            .or_abort(404)?;
+
+    if !invitation.is_private {
+        if expects_json {
+            return Ok(Json(json!({ "ok": true, "redirect": format!("/{slug}") })).into_response());
+        }
+        return Ok(Redirect::to(format!("/{slug}")).into_response());
+    }
+
+    if let Err(too_many) = privacy::check_unlock_rate_limit(invitation.id, client_ip).await? {
+        let retry_after = too_many.retry_after().as_secs().max(1);
+        let msg = format!(
+            "Terlalu banyak percobaan kode akses salah. Silakan tunggu sekitar {} detik sebelum mencoba lagi.",
+            retry_after
+        );
+        if expects_json {
+            return Ok(privacy::apply_robots_header_always(
+                Json(json!({
+                    "ok": false,
+                    "message": msg,
+                    "retry_after": retry_after,
+                }))
+                .with_status(StatusCode::TOO_MANY_REQUESTS)
+                .with_header("retry-after", retry_after.to_string())
+                .into_response(),
+            ));
+        }
+        return Ok(
+            privacy::locked_gate_view(&invitation, Some(msg), StatusCode::TOO_MANY_REQUESTS)
+                .with_header("retry-after", retry_after.to_string()),
+        );
+    }
+
+    let form: UnlockInvitationForm = request.parse()?;
+    let pin = form.access_code.as_deref().map(str::trim).unwrap_or_default();
+
+    let Some(ref stored_hash) = invitation.access_code_hash else {
+        let msg = "Undangan ini hanya dapat dibuka melalui tautan khusus tamu.";
+        if expects_json {
+            return Ok(privacy::apply_robots_header_always(
+                Json(json!({ "ok": false, "message": msg }))
+                    .with_status(StatusCode::FORBIDDEN)
+                    .into_response(),
+            ));
+        }
+        return Ok(privacy::locked_gate_view(
+            &invitation,
+            Some(msg.to_owned()),
+            StatusCode::FORBIDDEN,
+        ));
+    };
+
+    if pin.is_empty() || !privacy::verify_access_code(pin, stored_hash) {
+        privacy::hit_unlock_rate_limit(invitation.id, client_ip).await?;
+        let msg = "Kode akses / PIN tidak sesuai. Silakan periksa kembali.";
+        if expects_json {
+            return Ok(privacy::apply_robots_header_always(
+                Json(json!({ "ok": false, "message": msg }))
+                    .with_status(StatusCode::UNPROCESSABLE_ENTITY)
+                    .into_response(),
+            ));
+        }
+        return Ok(privacy::locked_gate_view(
+            &invitation,
+            Some(msg.to_owned()),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ));
+    }
+
+    let cookie = privacy::build_unlock_cookie(&invitation);
+    if expects_json {
+        return Ok(privacy::apply_robots_header_always(
+            Json(json!({ "ok": true, "redirect": format!("/{slug}") }))
+                .with_cookie(cookie)
+                .into_response(),
+        ));
+    }
+
+    Ok(privacy::apply_robots_header_always(
+        Redirect::to(format!("/{slug}")).with_cookie(cookie).into_response(),
+    ))
 }
 
 pub async fn upload_quest_greeting_audio(
@@ -1059,6 +1225,7 @@ async fn render_invitation_view(
         .as_ref()
         .map(|j| j.0.clone())
         .unwrap_or_default();
+    let robots_noindex = is_public_view && invitation.is_private;
 
     let _unused: Option<InvalidInput> = None;
 
@@ -1074,6 +1241,7 @@ async fn render_invitation_view(
             data,
             is_public_view,
             show_watermark,
+            robots_noindex,
             music_enabled,
             music_url,
             music_youtube_id,

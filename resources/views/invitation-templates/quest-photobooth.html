@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if robots_noindex %}
+        <meta name="robots" content="noindex, nofollow">
+    {% endif %}
+    <title>{{ page_title|default('Photobooth — ' ~ couple_label) }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {{ vite("resources/css/app.css", "resources/js/app.js") }}
+    <style>
+        :root {
+            {{ css_vars|safe }}
+            --pb-bg: #F8F6F1;
+            --pb-surface: #FFFFFF;
+            --pb-ink: #1F2A26;
+            --pb-muted: #5B6662;
+            --pb-border: #E5DED1;
+            --pb-accent: #1F453A;
+            --pb-accent-hover: #17362D;
+            --pb-gold: #C49A45;
+            --pb-cream: #FBF7E9;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--pb-bg);
+            color: var(--pb-ink);
+        }
+
+        .pb-serif {
+            font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+        }
+
+        .pb-paper-grid {
+            background-image:
+                linear-gradient(to right, rgba(31, 69, 58, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 69, 58, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] m-0 pb-paper-grid antialiased">
+    {% set pb_config = {
+        'slug': photobooth_slug|default('undangan'),
+        'coupleLabel': couple_label,
+        'dateLabel': date_label,
+        'eventLabel': event_label,
+        'venueLabel': venue_label,
+        'heroUrl': '/images/templates/kampung-bahagia-quest/photobooth-hero.jpg'
+    } %}
+    <div
+        x-data="questPhotobooth({{ pb_config|js }})"
+        class="min-h-[100dvh] flex flex-col"
+    >
+        <!-- Persistent Top Bar -->
+        <header class="sticky top-0 z-30 bg-[#F8F6F1]/95 backdrop-blur-md border-b border-[#E5DED1]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <a
+                    href="{{ back_url }}"
+                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F453A] hover:text-[#17362D] whitespace-nowrap shrink-0 rounded-full px-3 py-1.5 hover:bg-white transition-colors"
+                >
+                    <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12.5 5L7.5 10l5 5"/>
+                    </svg>
+                    <span class="hidden sm:inline">Kembali ke undangan</span>
+                    <span class="sm:hidden">Kembali</span>
+                </a>
+
+                <div class="text-center min-w-0 flex-1">
+                    <div class="inline-flex items-center justify-center gap-2 max-w-full">
+                        <p class="pb-serif text-xl sm:text-2xl font-bold leading-none text-[#1F2A26] truncate">Photobooth</p>
+                        {% if is_preview %}
+                            <span class="shrink-0 rounded-full bg-[#F4EFE4] border border-[#DFD2B8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#7D5E24]">Pratinjau</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-[#5B6662] truncate mt-0.5" aria-live="polite" x-text="statusAnnouncement">
+                        Pilih tata letak cetak foto untuk memulai sesi.
+                    </p>
+                </div>
+
+                <!-- 3-Step Clickable Stepper -->
+                <nav class="hidden md:flex items-center gap-1.5 shrink-0" aria-label="Tahapan Photobooth">
+                    <button
+                        type="button"
+                        @click="goToStep(1)"
+                        :aria-current="step === 1 ? 'step' : null"
+                        :class="step === 1 ? 'bg-[#1F453A] text-white' : 'bg-white text-[#5B6662] border border-[#E5DED1] hover:text-[#1F2A26]'"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                        <span class="inline-flex size-4 items-center justify-center rounded-full bg-current/15 text-[10px]">1</span>
+                        <span>Tata letak</span>
+                    </button>
+                    <span class="text-[#C8BFA9]" aria-hidden="true">—</span>
+                    <button
+                        type="button"
+                        @click="goToStep(2)"
+                        :aria-current="step === 2 ? 'step' : null"
+                        :class="step === 2 ? 'bg-[#1F453A] text-white' : 'bg-white text-[#5B6662] border border-[#E5DED1] hover:text-[#1F2A26]'"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                        <span class="inline-flex size-4 items-center justify-center rounded-full bg-current/15 text-[10px]">2</span>
+                        <span>Ambil foto</span>
+                    </button>
+                    <span class="text-[#C8BFA9]" aria-hidden="true">—</span>
+                    <button
+                        type="button"
+                        @click="goToStep(3)"
+                        :disabled="filledCount === 0"
+                        :aria-current="step === 3 ? 'step' : null"
+                        :class="step === 3
+                            ? 'bg-[#1F453A] text-white'
+                            : filledCount === 0
+                                ? 'bg-[#EFECE4] text-[#9BA3A0] cursor-not-allowed'
+                                : 'bg-white text-[#5B6662] border border-[#E5DED1] hover:text-[#1F2A26] cursor-pointer'"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                    >
+                        <span class="inline-flex size-4 items-center justify-center rounded-full bg-current/15 text-[10px]">3</span>
+                        <span>Hias &amp; simpan</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Compact Mobile Stepper -->
+            <div class="md:hidden border-t border-[#EAE4D9] px-4 py-2 flex items-center justify-center gap-2 text-[11px] font-semibold">
+                <button
+                    type="button"
+                    @click="goToStep(1)"
+                    :class="step === 1 ? 'text-[#1F453A] underline underline-offset-4' : 'text-[#737E7A]'"
+                    class="cursor-pointer"
+                >1. Pilih tata letak</button>
+                <span class="text-[#CFC6B4]" aria-hidden="true">·</span>
+                <button
+                    type="button"
+                    @click="goToStep(2)"
+                    :class="step === 2 ? 'text-[#1F453A] underline underline-offset-4' : 'text-[#737E7A]'"
+                    class="cursor-pointer"
+                >2. Ambil foto</button>
+                <span class="text-[#CFC6B4]" aria-hidden="true">·</span>
+                <button
+                    type="button"
+                    @click="goToStep(3)"
+                    :disabled="filledCount === 0"
+                    :class="step === 3 ? 'text-[#1F453A] underline underline-offset-4' : filledCount === 0 ? 'text-[#B2B9B6]' : 'text-[#737E7A] cursor-pointer'"
+                >3. Hias &amp; simpan</button>
+            </div>
+        </header>
+
+        <!-- Hidden Client-Side File Input (Zero Server Upload) -->
+        <input
+            x-ref="galleryInput"
+            type="file"
+            accept="image/*"
+            multiple
+            class="sr-only"
+            @change="handleGalleryFiles($event)"
+        >
+
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8">
+
+            <!-- ==================== STEP 1: PILIH TATA LETAK ==================== -->
+            <section
+                x-show="step === 1"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 translate-y-2"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                data-photobooth-step="1"
+            >
+                <div class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-[36%_1fr]">
+                    <!-- Left Hero Panel -->
+                    <div class="relative min-h-[220px] sm:min-h-[280px] lg:min-h-[600px] overflow-hidden bg-[#1F342E]">
+                        <img
+                            src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg"
+                            alt="Ilustrasi pasangan pengantin di bingkai bunga melati"
+                            class="w-full h-full object-cover object-top"
+                        >
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#132620]/90 via-[#132620]/25 to-transparent"></div>
+
+                        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-7 text-white space-y-2.5">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E6CE91]">{{ event_label }}</p>
+                            <h1 class="pb-serif text-3xl sm:text-4xl font-bold leading-none">{{ couple_label }}</h1>
+                            {% if date_label or venue_label %}
+                                <p class="text-xs text-white/85">
+                                    {{ date_label }}{% if date_label and venue_label %} · {% endif %}{{ venue_label }}
+                                </p>
+                            {% endif %}
+                            <div class="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 px-3 py-1.5 text-[11px] font-medium text-white mt-1" data-photobooth-privacy>
+                                <svg class="size-3.5 text-[#E6CE91] shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M10 1.5l6.5 2.5v5.2c0 4.2-2.8 7.8-6.5 9.3-3.7-1.5-6.5-5.1-6.5-9.3V4L10 1.5zm2.7 6.3a.75.75 0 00-1.06-1.06L9.25 9.13 8.11 8a.75.75 0 10-1.06 1.06l1.67 1.67a.75.75 0 001.06 0l2.92-2.93z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Foto tetap di perangkat Anda — tidak pernah dikirim ke server.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Layout Selection Grid (2x2 desktop, 1-col mobile) -->
+                    <div class="p-5 sm:p-8 flex flex-col justify-between gap-6">
+                        <div class="space-y-1.5">
+                            <h2 class="pb-serif text-3xl sm:text-[34px] font-bold leading-tight text-[#1F2A26]">
+                                Pilih tata letak
+                            </h2>
+                            <p class="text-sm text-[#5B6662]">
+                                Ketuk salah satu bingkai di bawah untuk langsung melanjutkan ke kamera atau unggah dari galeri perangkat Anda.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Card 1: Strip (3 Foto) -->
+                            <button
+                                type="button"
+                                data-layout-card="strip"
+                                @click="selectLayout('strip')"
+                                :class="layout === 'strip' ? 'ring-2 ring-[#1F453A] border-[#1F453A] bg-[#FCFBF7]' : 'border-[#E5DED1] bg-[#FAF8F4] hover:border-[#1F453A]/60'"
+                                class="group relative rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-center gap-4 hover:shadow-md"
+                            >
+                                <!-- Miniature Strip Preview -->
+                                <div class="w-14 shrink-0 rounded-lg bg-[#FBF7E9] border border-[#D8CBB0] p-1.5 shadow-sm flex flex-col gap-1">
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-7 object-cover object-top rounded-[3px]">
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-7 object-cover object-center rounded-[3px]">
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-7 object-cover object-top rounded-[3px]">
+                                    <div class="h-2.5 flex items-center justify-center">
+                                        <span class="w-7 h-[2px] rounded-full bg-[#C49A45]/70"></span>
+                                    </div>
+                                </div>
+
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <span class="inline-block rounded-full bg-[#E8EFEA] text-[#1F453A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Paling populer</span>
+                                    <h3 class="font-bold text-sm sm:text-base text-[#1F2A26]">Strip 3 Foto</h3>
+                                    <p class="text-xs text-[#5B6662] leading-snug">Klasik memanjang 3 pose dalam satu lembar cetak.</p>
+                                </div>
+
+                                <span class="size-8 rounded-full bg-white border border-[#E5DED1] text-[#1F453A] flex items-center justify-center shrink-0 group-hover:bg-[#1F453A] group-hover:text-white group-hover:border-[#1F453A] transition-colors" aria-hidden="true">
+                                    &rarr;
+                                </span>
+                            </button>
+
+                            <!-- Card 2: Grid 2x2 (4 Foto) -->
+                            <button
+                                type="button"
+                                data-layout-card="grid"
+                                @click="selectLayout('grid')"
+                                :class="layout === 'grid' ? 'ring-2 ring-[#1F453A] border-[#1F453A] bg-[#FCFBF7]' : 'border-[#E5DED1] bg-[#FAF8F4] hover:border-[#1F453A]/60'"
+                                class="group relative rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-center gap-4 hover:shadow-md"
+                            >
+                                <!-- Miniature 2x2 Preview -->
+                                <div class="w-20 shrink-0 rounded-lg bg-[#FBF7E9] border border-[#D8CBB0] p-1.5 shadow-sm">
+                                    <div class="grid grid-cols-2 gap-1">
+                                        <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-top rounded-[3px]">
+                                        <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-center rounded-[3px]">
+                                        <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-top rounded-[3px]">
+                                        <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-center rounded-[3px]">
+                                    </div>
+                                    <div class="h-3 flex items-center justify-center">
+                                        <span class="w-10 h-[2px] rounded-full bg-[#C49A45]/70"></span>
+                                    </div>
+                                </div>
+
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <span class="inline-block rounded-full bg-[#F4EFE4] text-[#7D5E24] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">4 Foto</span>
+                                    <h3 class="font-bold text-sm sm:text-base text-[#1F2A26]">Kolase 2&times;2</h3>
+                                    <p class="text-xs text-[#5B6662] leading-snug">Empat pose serasi rapi untuk feed maupun cerita.</p>
+                                </div>
+
+                                <span class="size-8 rounded-full bg-white border border-[#E5DED1] text-[#1F453A] flex items-center justify-center shrink-0 group-hover:bg-[#1F453A] group-hover:text-white group-hover:border-[#1F453A] transition-colors" aria-hidden="true">
+                                    &rarr;
+                                </span>
+                            </button>
+
+                            <!-- Card 3: Portrait (1 Foto) -->
+                            <button
+                                type="button"
+                                data-layout-card="portrait"
+                                @click="selectLayout('portrait')"
+                                :class="layout === 'portrait' ? 'ring-2 ring-[#1F453A] border-[#1F453A] bg-[#FCFBF7]' : 'border-[#E5DED1] bg-[#FAF8F4] hover:border-[#1F453A]/60'"
+                                class="group relative rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-center gap-4 hover:shadow-md"
+                            >
+                                <!-- Miniature Portrait Preview -->
+                                <div class="w-16 shrink-0 rounded-lg bg-[#FBF7E9] border border-[#D8CBB0] p-1.5 shadow-sm">
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-20 object-cover object-top rounded-[4px]">
+                                    <div class="h-3.5 flex items-center justify-center">
+                                        <span class="w-9 h-[2px] rounded-full bg-[#C49A45]/70"></span>
+                                    </div>
+                                </div>
+
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <span class="inline-block rounded-full bg-[#F4EFE4] text-[#7D5E24] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">1 Foto</span>
+                                    <h3 class="font-bold text-sm sm:text-base text-[#1F2A26]">Potret Tunggal</h3>
+                                    <p class="text-xs text-[#5B6662] leading-snug">Satu bidikan penuh dengan nama mempelai di bawah.</p>
+                                </div>
+
+                                <span class="size-8 rounded-full bg-white border border-[#E5DED1] text-[#1F453A] flex items-center justify-center shrink-0 group-hover:bg-[#1F453A] group-hover:text-white group-hover:border-[#1F453A] transition-colors" aria-hidden="true">
+                                    &rarr;
+                                </span>
+                            </button>
+
+                            <!-- Card 4: Duet (2 Foto with center cream couple/date band) -->
+                            <button
+                                type="button"
+                                data-layout-card="duet"
+                                @click="selectLayout('duet')"
+                                :class="layout === 'duet' ? 'ring-2 ring-[#1F453A] border-[#1F453A] bg-[#FCFBF7]' : 'border-[#E5DED1] bg-[#FAF8F4] hover:border-[#1F453A]/60'"
+                                class="group relative rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-center gap-4 hover:shadow-md"
+                            >
+                                <!-- Miniature Duet Preview with Center Band -->
+                                <div class="w-16 shrink-0 rounded-lg bg-[#FBF7E9] border border-[#D8CBB0] p-1.5 shadow-sm flex flex-col gap-0.5">
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-top rounded-[3px]">
+                                    <div class="bg-[#FBF7E9] py-1 text-center leading-none">
+                                        <span class="pb-serif block text-[8px] font-bold text-[#1F453A] truncate">{{ couple_label }}</span>
+                                    </div>
+                                    <img src="/images/templates/kampung-bahagia-quest/photobooth-hero.jpg" alt="" class="w-full h-9 object-cover object-center rounded-[3px]">
+                                </div>
+
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <span class="inline-block rounded-full bg-[#F4EFE4] text-[#7D5E24] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">2 Foto</span>
+                                    <h3 class="font-bold text-sm sm:text-base text-[#1F2A26]">Duet Tengah</h3>
+                                    <p class="text-xs text-[#5B6662] leading-snug">Dua potret vertikal dengan pita nama di tengah.</p>
+                                </div>
+
+                                <span class="size-8 rounded-full bg-white border border-[#E5DED1] text-[#1F453A] flex items-center justify-center shrink-0 group-hover:bg-[#1F453A] group-hover:text-white group-hover:border-[#1F453A] transition-colors" aria-hidden="true">
+                                    &rarr;
+                                </span>
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-[#6B7672] flex items-center gap-2 pt-1 border-t border-[#F0EAE0]">
+                            <svg class="size-4 text-[#1F453A] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 2.5l6 2.25v4.5c0 3.75-2.55 6.95-6 8.25-3.45-1.3-6-4.5-6-8.25v-4.5l6-2.25z"/>
+                            </svg>
+                            <span>100% client-side: kamera dan gambar hanya diolah di memori browser Anda.</span>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== STEP 2: AMBIL FOTO (PRIMER + LIVE CAMERA) ==================== -->
+            <section
+                x-show="step === 2"
+                x-cloak
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 translate-y-2"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                data-photobooth-step="2"
+            >
+                <!-- Step 2A: Pre-Permission Primer ("Sebelum kamera menyala") -->
+                <div
+                    x-show="step2Mode === 'primer'"
+                    class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2 items-center"
+                >
+                    <div class="bg-white p-6 sm:p-10 flex items-center justify-center border-b md:border-b-0 md:border-r border-[#F0EAE0]">
+                        <img
+                            src="/images/templates/kampung-bahagia-quest/photobooth-camera.svg"
+                            alt="Ilustrasi kamera instan dengan bunga melati dan kucing"
+                            class="w-48 sm:w-64 md:w-72 aspect-square object-contain"
+                        >
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-5">
+                        <div class="space-y-2">
+                            <span class="inline-block rounded-full bg-[#E8EFEA] text-[#1F453A] px-3 py-1 text-[11px] font-bold uppercase tracking-wider" x-text="currentLayout.title">Strip 3 Foto</span>
+                            <h2 class="pb-serif text-3xl sm:text-4xl font-bold leading-tight text-[#1F2A26]">
+                                Sebelum kamera menyala
+                            </h2>
+                            <p class="text-sm text-[#5B6662]">
+                                Kami hanya meminta akses kamera setelah Anda menekan tombol di bawah. Tidak ada foto yang diunggah.
+                            </p>
+                        </div>
+
+                        <ul class="space-y-2.5 text-sm text-[#2E3B36]">
+                            <li class="flex items-start gap-2.5">
+                                <span class="mt-0.5 size-5 rounded-full bg-[#E8EFEA] text-[#1F453A] flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">&#10003;</span>
+                                <span>Semua proses jepret, filter, dan unduh PNG berjalan langsung di perangkat Anda.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="mt-0.5 size-5 rounded-full bg-[#E8EFEA] text-[#1F453A] flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">&#10003;</span>
+                                <span>Tidak ingin menyalakan kamera? Pilih langsung foto dari galeri HP atau laptop.</span>
+                            </li>
+                        </ul>
+
+                        <div
+                            x-show="cameraError"
+                            x-cloak
+                            role="alert"
+                            class="rounded-xl bg-[#FDF2F2] border border-[#EBC4C4] px-4 py-3 text-xs text-[#8C2B2B]"
+                            x-text="cameraError"
+                        ></div>
+
+                        <!-- 3 Stacked CTAs -->
+                        <div class="flex flex-col gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                @click="startCamera()"
+                                :disabled="cameraBusy"
+                                class="w-full rounded-xl bg-[#1F453A] hover:bg-[#17362D] disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-5 cursor-pointer transition-colors shadow-xs"
+                                x-text="cameraBusy ? 'Menyiapkan kamera...' : 'Lanjutkan ke kamera'"
+                            >Lanjutkan ke kamera</button>
+
+                            <button
+                                type="button"
+                                @click="openGalleryPicker()"
+                                class="w-full rounded-xl bg-white hover:bg-[#FAF8F4] text-[#1F453A] border border-[#1F453A]/35 font-semibold text-sm py-3 px-5 cursor-pointer transition-colors"
+                            >Pilih foto dari galeri</button>
+
+                            <button
+                                type="button"
+                                @click="goToStep(1)"
+                                class="w-full rounded-xl text-[#5B6662] hover:text-[#1F2A26] hover:bg-[#F5F2EA] font-medium text-sm py-2.5 px-5 cursor-pointer transition-colors"
+                            >Nanti saja</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2B: Live Camera & Slot Deck -->
+                <div
+                    x-show="step2Mode === 'camera'"
+                    x-cloak
+                    class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start"
+                >
+                    <div class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm p-4 sm:p-5 space-y-4">
+                        <div class="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#14231E] flex items-center justify-center">
+                            <video
+                                x-ref="video"
+                                autoplay
+                                playsinline
+                                muted
+                                :class="facingMode === 'user' ? '-scale-x-100' : ''"
+                                class="w-full h-full object-cover"
+                            ></video>
+
+                            <!-- Flash shutter effect -->
+                            <div
+                                x-show="flash"
+                                x-cloak
+                                class="absolute inset-0 bg-white/90 pointer-events-none"
+                            ></div>
+
+                            <!-- Countdown Overlay -->
+                            <div
+                                x-show="countdown > 0"
+                                x-cloak
+                                class="absolute inset-0 bg-[#14231E]/45 flex items-center justify-center"
+                            >
+                                <span
+                                    class="pb-serif text-8xl sm:text-9xl font-bold text-white drop-shadow-xl"
+                                    x-text="countdown"
+                                ></span>
+                            </div>
+
+                            <!-- Empty state if user entered camera mode via partial gallery pick without live stream -->
+                            <div
+                                x-show="!stream && !cameraBusy"
+                                x-cloak
+                                class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white bg-[#172C25]/95"
+                            >
+                                <p class="text-sm font-medium max-w-xs">Kamera belum aktif. Nyalakan kamera atau tambahkan foto lain dari galeri.</p>
+                                <button
+                                    type="button"
+                                    @click="startCamera()"
+                                    class="rounded-full bg-white text-[#1F453A] px-4 py-2 text-xs font-bold cursor-pointer hover:bg-[#FBF7E9]"
+                                >Aktifkan Kamera</button>
+                            </div>
+
+                            <!-- Top Badges -->
+                            <div class="absolute top-3 left-3 flex items-center gap-2">
+                                <span class="rounded-full bg-black/55 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1">
+                                    Slot <span x-text="activeSlotIndex + 1"></span> / <span x-text="currentLayout.count"></span>
+                                </span>
+                            </div>
+
+                            <button
+                                type="button"
+                                x-show="stream"
+                                @click="swapCamera()"
+                                class="absolute top-3 right-3 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 cursor-pointer transition-colors"
+                            >Balik Kamera</button>
+                        </div>
+
+                        <div
+                            x-show="cameraError"
+                            x-cloak
+                            role="alert"
+                            class="rounded-xl bg-[#FDF2F2] border border-[#EBC4C4] px-4 py-2.5 text-xs text-[#8C2B2B]"
+                            x-text="cameraError"
+                        ></div>
+
+                        <!-- Action Bar -->
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    @click="triggerCapture()"
+                                    :disabled="!cameraReady || countdown > 0"
+                                    class="rounded-xl bg-[#1F453A] hover:bg-[#17362D] disabled:opacity-50 text-white text-sm font-semibold px-5 py-3 cursor-pointer transition-colors"
+                                    x-text="countdown > 0 ? 'Bersiap ' + countdown + '...' : 'Ambil Foto (3-2-1)'"
+                                >Ambil Foto (3-2-1)</button>
+
+                                <button
+                                    type="button"
+                                    @click="openGalleryPicker()"
+                                    class="rounded-xl border border-[#E5DED1] hover:border-[#1F453A] bg-[#FAF8F4] text-[#1F453A] text-sm font-semibold px-4 py-3 cursor-pointer transition-colors"
+                                >Galeri</button>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="goToStep(3)"
+                                :disabled="filledCount === 0"
+                                :class="allSlotsFilled
+                                    ? 'bg-[#C49A45] hover:bg-[#AE8635] text-white'
+                                    : filledCount > 0
+                                        ? 'bg-white border border-[#1F453A] text-[#1F453A] hover:bg-[#F5F2EA]'
+                                        : 'bg-[#EFECE4] text-[#9BA3A0] cursor-not-allowed'"
+                                class="rounded-xl text-sm font-semibold px-5 py-3 cursor-pointer transition-colors"
+                            >Hias &amp; Simpan &rarr;</button>
+                        </div>
+                    </div>
+
+                    <!-- Slot Deck Sidebar -->
+                    <aside class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-sm text-[#1F2A26]" x-text="currentLayout.title">Strip 3 Foto</h3>
+                            <span class="text-xs font-semibold text-[#5B6662]">
+                                <span x-text="filledCount"></span>/<span x-text="currentLayout.count"></span> foto
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <template x-for="(slot, idx) in slots" :key="idx">
+                                <div
+                                    :class="activeSlotIndex === idx ? 'ring-2 ring-[#1F453A] border-[#1F453A]' : 'border-[#E5DED1]'"
+                                    class="relative aspect-[4/3] rounded-xl border overflow-hidden bg-[#F4F0E8] flex items-center justify-center"
+                                >
+                                    <template x-if="slot">
+                                        <div class="w-full h-full relative">
+                                            <img :src="slot" :alt="'Foto slot ' + (idx + 1)" class="w-full h-full object-cover">
+                                            <button
+                                                type="button"
+                                                @click="retakeSlot(idx)"
+                                                class="absolute bottom-1.5 right-1.5 rounded-full bg-black/65 hover:bg-black/85 text-white text-[10px] font-semibold px-2 py-0.5 cursor-pointer"
+                                            >Ulangi</button>
+                                        </div>
+                                    </template>
+                                    <template x-if="!slot">
+                                        <button
+                                            type="button"
+                                            @click="activeSlotIndex = idx"
+                                            class="w-full h-full flex flex-col items-center justify-center text-xs font-semibold text-[#7A847F] hover:text-[#1F453A] cursor-pointer"
+                                        >
+                                            <span>Slot <span x-text="idx + 1"></span></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="step2Mode = 'primer'; stopCamera()"
+                            class="w-full rounded-xl text-xs font-semibold text-[#5B6662] hover:text-[#1F2A26] hover:bg-[#F5F2EA] py-2 cursor-pointer transition-colors"
+                        >&larr; Kembali ke info izin kamera</button>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ==================== STEP 3: HIAS & SIMPAN ==================== -->
+            <section
+                x-show="step === 3"
+                x-cloak
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 translate-y-2"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                data-photobooth-step="3"
+                class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start"
+            >
+                <!-- Live Canvas Preview -->
+                <div class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm p-5 sm:p-8 flex flex-col items-center justify-center gap-4">
+                    <div class="relative flex items-center justify-center w-full min-h-[300px]">
+                        <canvas
+                            x-ref="canvas"
+                            class="max-w-full max-h-[68dvh] w-auto h-auto rounded-xl shadow-lg border border-[#E5DED1]"
+                        ></canvas>
+                        <div
+                            x-show="rendering"
+                            x-cloak
+                            class="absolute inset-0 bg-white/55 backdrop-blur-[1px] flex items-center justify-center rounded-xl"
+                        >
+                            <span class="rounded-full bg-[#1F453A] text-white text-xs font-semibold px-3.5 py-1.5 shadow">Menyiapkan cetakan...</span>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-[#6B7672] text-center">
+                        Hasil cetak PNG beresolusi penuh siap disimpan langsung ke perangkat Anda.
+                    </p>
+                </div>
+
+                <!-- Customization Panel -->
+                <aside class="bg-white rounded-3xl border border-[#E5DED1] shadow-sm p-5 sm:p-6 space-y-5">
+                    <div>
+                        <h2 class="pb-serif text-2xl sm:text-3xl font-bold text-[#1F2A26]">Hias &amp; simpan</h2>
+                        <p class="text-xs text-[#5B6662] mt-0.5">Sesuaikan bingkai, nuansa warna, stiker, dan catatan kenangan.</p>
+                    </div>
+
+                    <!-- Frame Picker -->
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-[#5B6662]">Bingkai</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <template x-for="frame in frames" :key="frame.id">
+                                <button
+                                    type="button"
+                                    @click="setFrameStyle(frame.id)"
+                                    :aria-pressed="frameStyle === frame.id ? 'true' : 'false'"
+                                    :class="frameStyle === frame.id ? 'ring-2 ring-[#1F453A] border-[#1F453A]' : 'border-[#E5DED1] hover:border-[#1F453A]/50'"
+                                    class="rounded-xl border p-2 text-center cursor-pointer transition-all bg-[#FAF8F4]"
+                                >
+                                    <div
+                                        class="mx-auto size-11 rounded-lg overflow-hidden border flex items-center justify-center mb-1.5"
+                                        :style="`background:${frame.previewBg};border-color:${frame.previewBorder}`"
+                                    >
+                                        <img :src="frame.svgUrl" :alt="frame.label" class="size-9 object-contain">
+                                    </div>
+                                    <span class="block text-[11px] font-semibold leading-tight text-[#1F2A26]" x-text="frame.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Filter Picker -->
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-[#5B6662]">Filter Warna</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <template x-for="flt in filters" :key="flt.id">
+                                <button
+                                    type="button"
+                                    @click="setFilterMode(flt.id)"
+                                    :aria-pressed="filterMode === flt.id ? 'true' : 'false'"
+                                    :class="filterMode === flt.id ? 'bg-[#1F453A] text-white border-[#1F453A]' : 'bg-white text-[#1F2A26] border-[#E5DED1] hover:border-[#1F453A]/50'"
+                                    class="rounded-xl border py-2 px-2 text-xs font-semibold cursor-pointer transition-colors"
+                                    x-text="flt.label"
+                                ></button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Sticker Picker (reuses local curated SVGs) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-bold uppercase tracking-wider text-[#5B6662]">Stiker (Opsional)</p>
+                            <button
+                                type="button"
+                                x-show="stickerKey"
+                                @click="toggleSticker(stickerKey)"
+                                class="text-[11px] font-semibold text-[#A03C5B] hover:underline cursor-pointer"
+                            >Hapus stiker</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <template x-for="st in stickers" :key="st.key">
+                                <button
+                                    type="button"
+                                    @click="toggleSticker(st.key)"
+                                    :aria-pressed="stickerKey === st.key ? 'true' : 'false'"
+                                    :class="stickerKey === st.key ? 'ring-2 ring-[#1F453A] bg-[#FBF7E9] border-[#1F453A]' : 'bg-white border-[#E5DED1] hover:border-[#1F453A]/50'"
+                                    class="rounded-xl border p-1.5 flex flex-col items-center gap-1 cursor-pointer transition-all"
+                                >
+                                    <img :src="st.url" :alt="st.label" class="size-9 object-contain">
+                                    <span class="text-[10px] font-semibold text-[#2E3B36]" x-text="st.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Optional Caption -->
+                    <div class="space-y-1.5">
+                        <label for="pb-caption" class="block text-xs font-bold uppercase tracking-wider text-[#5B6662]">
+                            Catatan Singkat (Opsional)
+                        </label>
+                        <input
+                            id="pb-caption"
+                            type="text"
+                            maxlength="60"
+                            x-model="caption"
+                            @input="onCaptionInput()"
+                            placeholder="Contoh: Bahagia selalu selamanya!"
+                            class="w-full rounded-xl border border-[#DDD6C7] bg-[#FCFBF8] px-3.5 py-2.5 text-sm text-[#1F2A26] focus:border-[#1F453A] focus:outline-none focus:ring-2 focus:ring-[#1F453A]/15"
+                        >
+                    </div>
+
+                    <!-- Success Banner -->
+                    <div
+                        x-show="downloadSuccess"
+                        x-cloak
+                        role="status"
+                        class="rounded-xl bg-[#EAF4EE] border border-[#B5D7C2] px-3.5 py-2.5 text-xs font-medium text-[#1F453A]"
+                    >
+                        Foto PNG berhasil disimpan ke perangkat Anda!
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="space-y-2.5 pt-1">
+                        <button
+                            type="button"
+                            @click="downloadPng()"
+                            :disabled="filledCount === 0 || rendering"
+                            class="w-full rounded-xl bg-[#1F453A] hover:bg-[#17362D] disabled:opacity-50 text-white font-semibold text-sm py-3.5 px-5 cursor-pointer transition-colors shadow-xs"
+                        >Unduh PNG</button>
+
+                        <button
+                            type="button"
+                            @click="resetSession()"
+                            class="w-full rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E5DED1] text-[#1F2A26] font-semibold text-sm py-3 px-5 cursor-pointer transition-colors"
+                        >Ulangi Sesi</button>
+
+                        <button
+                            type="button"
+                            @click="goToStep(2)"
+                            class="w-full rounded-xl text-[#5B6662] hover:text-[#1F2A26] hover:bg-[#F5F2EA] text-xs font-semibold py-2 cursor-pointer transition-colors"
+                        >&larr; Ganti atau tambah foto</button>
+                    </div>
+                </aside>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

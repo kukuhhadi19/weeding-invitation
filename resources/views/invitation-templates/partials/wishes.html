@@ -144,7 +144,7 @@
                         name="message"
                         rows="3"
                         maxlength="500"
-                        required
+                        :required="!voiceBlob"
                         x-model="message"
                         placeholder="Tuliskan doa dan ucapan hangat untuk kedua mempelai..."
                         class="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2"
@@ -155,6 +155,97 @@
                     {% endif %}
                     <template x-if="fieldErrors.message && fieldErrors.message.length > 0">
                         <p class="text-[11px] font-medium text-rose-600" x-text="fieldErrors.message[0]"></p>
+                    </template>
+                </div>
+
+                <!-- Curated Local Sticker Picker (#34) -->
+                <div class="space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-slate-700">Pilih Stiker (Opsional)</span>
+                        <button
+                            type="button"
+                            x-show="stickerKey"
+                            x-cloak
+                            @click="stickerKey = ''"
+                            class="text-[10px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >Hapus stiker</button>
+                    </div>
+                    <input type="hidden" name="sticker_key" :value="stickerKey">
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        <template x-for="st in stickers" :key="st.key">
+                            <button
+                                type="button"
+                                :data-wish-sticker="st.key"
+                                @click="toggleSticker(st.key)"
+                                :aria-pressed="stickerKey === st.key ? 'true' : 'false'"
+                                :class="stickerKey === st.key ? 'border-[#A03C5B] bg-[#F5E5B8]/60 ring-2 ring-[#A03C5B]/35 scale-[1.03]' : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                class="rounded-xl border p-1.5 flex flex-col items-center gap-1 cursor-pointer transition-all"
+                            >
+                                <img :src="st.url" :alt="st.label" class="size-10 object-contain" loading="lazy">
+                            </button>
+                        </template>
+                    </div>
+                    <template x-if="fieldErrors.sticker_key && fieldErrors.sticker_key.length > 0">
+                        <p class="text-[11px] font-medium text-rose-600" x-text="fieldErrors.sticker_key[0]"></p>
+                    </template>
+                </div>
+
+                <!-- Voice-Note RSVP Recorder (max 60s / <= 2 MB) (#34) -->
+                <div data-wish-voice-recorder class="space-y-2 rounded-xl border border-slate-200 bg-[#FAF6EB]/80 p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] font-semibold text-slate-800">Pesan Suara (Opsional)</p>
+                            <p class="text-[10px] text-slate-500">Rekam doa hingga 60 detik (maks. 2 MB).</p>
+                        </div>
+                        <span x-show="recording" x-cloak class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            <span class="size-1.5 rounded-full bg-rose-600 animate-pulse"></span>
+                            <span x-text="formatVoiceTime(recordingSec) + ' / 1:00'"></span>
+                        </span>
+                    </div>
+
+                    <template x-if="!mediaSupported">
+                        <p class="text-[10px] text-slate-500 italic">Browser ini tidak mendukung perekaman audio langsung.</p>
+                    </template>
+
+                    <template x-if="mediaSupported && !voicePreviewUrl">
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                x-show="!recording"
+                                @click="startRecording()"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-800 cursor-pointer"
+                            >
+                                <span aria-hidden="true">&#127908;</span>
+                                <span>Mulai Rekam</span>
+                            </button>
+                            <button
+                                type="button"
+                                x-show="recording"
+                                x-cloak
+                                @click="stopRecording()"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                            >
+                                <span aria-hidden="true">&#9632;</span>
+                                <span>Berhenti Rekam</span>
+                            </button>
+                        </div>
+                    </template>
+
+                    <template x-if="voicePreviewUrl">
+                        <div class="space-y-2 rounded-lg bg-white border border-slate-200 p-2">
+                            <audio controls :src="voicePreviewUrl" class="w-full h-8"></audio>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                <span>Durasi: <strong x-text="formatVoiceTime(voiceDurationSec)"></strong></span>
+                                <button type="button" @click="clearVoiceNote()" class="font-semibold text-rose-600 hover:underline cursor-pointer">Hapus Rekaman</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="fieldErrors.voice_note && fieldErrors.voice_note.length > 0">
+                        <p class="text-[11px] font-medium text-rose-600" x-text="fieldErrors.voice_note[0]"></p>
+                    </template>
+                    <template x-if="fieldErrors.duration_sec && fieldErrors.duration_sec.length > 0">
+                        <p class="text-[11px] font-medium text-rose-600" x-text="fieldErrors.duration_sec[0]"></p>
                     </template>
                 </div>
 
@@ -183,6 +274,20 @@
                                 </span>
                             </div>
                             <p class="text-slate-600 leading-relaxed whitespace-pre-line">{{ wish.message }}</p>
+                            {% if wish.sticker_url %}
+                                <img src="{{ wish.sticker_url }}" alt="Stiker ucapan" class="size-16 object-contain mt-1" loading="lazy">
+                            {% endif %}
+                            {% if wish.voice_note_url %}
+                                <div x-data="voicePlayer({{ wish.voice_note_url|js }}, {{ wish.voice_note_duration_sec|default(0) }})" class="mt-2 rounded-xl border border-slate-200 bg-[#FAF6EB] px-2.5 py-2 flex items-center gap-2">
+                                    <audio x-ref="audio" :src="url" preload="metadata" @loadedmetadata="onMeta($event)" @timeupdate="onTime($event)" @play="playing = true" @pause="playing = false" @ended="onEnded()"></audio>
+                                    <button type="button" @click="toggle()" class="size-7 shrink-0 rounded-full bg-[#213F35] text-white text-[10px] flex items-center justify-center cursor-pointer" :aria-label="playing ? 'Jeda' : 'Putar'">
+                                        <span x-show="!playing">&#9654;</span>
+                                        <span x-show="playing" x-cloak>&#10074;&#10074;</span>
+                                    </button>
+                                    <input type="range" min="0" :max="duration || 1" step="0.1" :value="current" @input="seek($event.target.value)" class="flex-1 accent-[#A03C5B] cursor-pointer">
+                                    <span class="text-[10px] font-mono text-slate-600 shrink-0" x-text="format(playing || current > 0 ? current : duration)"></span>
+                                </div>
+                            {% endif %}
                         </article>
                     {% endfor %}
                 {% else %}
@@ -214,6 +319,20 @@
                             ></span>
                         </div>
                         <p class="text-slate-600 leading-relaxed whitespace-pre-line" x-text="wish.message"></p>
+                        <template x-if="wish.sticker_url">
+                            <img :src="wish.sticker_url" alt="Stiker ucapan" class="size-16 object-contain mt-1" loading="lazy">
+                        </template>
+                        <template x-if="wish.voice_note_url">
+                            <div x-data="voicePlayer(wish.voice_note_url, wish.voice_note_duration_sec || 0)" class="mt-2 rounded-xl border border-slate-200 bg-[#FAF6EB] px-2.5 py-2 flex items-center gap-2">
+                                <audio x-ref="audio" :src="url" preload="metadata" @loadedmetadata="onMeta($event)" @timeupdate="onTime($event)" @play="playing = true" @pause="playing = false" @ended="onEnded()"></audio>
+                                <button type="button" @click="toggle()" class="size-7 shrink-0 rounded-full bg-[#213F35] text-white text-[10px] flex items-center justify-center cursor-pointer" :aria-label="playing ? 'Jeda' : 'Putar'">
+                                    <span x-show="!playing">&#9654;</span>
+                                    <span x-show="playing" x-cloak>&#10074;&#10074;</span>
+                                </button>
+                                <input type="range" min="0" :max="duration || 1" step="0.1" :value="current" @input="seek($event.target.value)" class="flex-1 accent-[#A03C5B] cursor-pointer">
+                                <span class="text-[10px] font-mono text-slate-600 shrink-0" x-text="format(playing || current > 0 ? current : duration)"></span>
+                            </div>
+                        </template>
                     </article>
                 </template>
             </div>

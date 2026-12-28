@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Undangan Privat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {{ vite("resources/css/app.css", "resources/js/app.js") }}
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: #F6F3EC;
+            color: #1F2A26;
+        }
+        .pg-serif {
+            font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex items-center justify-center p-4 sm:p-6 antialiased">
+    <main class="w-full max-w-md bg-white rounded-3xl border border-[#E5DED1] shadow-sm p-7 sm:p-9 text-center space-y-5">
+        <div class="mx-auto size-14 rounded-2xl bg-[#EEF2EF] border border-[#D4E0D8] flex items-center justify-center text-[#1F453A]" aria-hidden="true">
+            <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="5" y="11" width="14" height="10" rx="2.5"/>
+                <path stroke-linecap="round" d="M8 11V8a4 4 0 018 0v3"/>
+                <circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+        </div>
+
+        <div class="space-y-2">
+            <h1 class="pg-serif text-3xl sm:text-4xl font-bold leading-none text-[#1F2A26]">Undangan Privat</h1>
+            {% if gate_message %}
+                <p class="text-sm text-[#5B6662] leading-relaxed whitespace-pre-line">{{ gate_message }}</p>
+            {% else %}
+                <p class="text-sm text-[#5B6662] leading-relaxed">
+                    Halaman undangan ini bersifat terbatas dan hanya dapat dibuka melalui tautan khusus tamu atau kode akses yang dibagikan penyelenggara.
+                </p>
+            {% endif %}
+        </div>
+
+        {% if error_message %}
+            <div role="alert" class="rounded-xl bg-[#FDF2F2] border border-[#EBC4C4] px-4 py-3 text-xs font-medium text-[#8C2B2B]">
+                {{ error_message }}
+            </div>
+        {% endif %}
+
+        {% if has_pin %}
+            <form method="POST" action="{{ url('/' ~ slug ~ '/unlock') }}" class="space-y-3 text-left pt-1">
+                {{ csrf_field() }}
+                <div class="space-y-1.5">
+                    <label for="access_code" class="block text-xs font-semibold text-[#2E3B36]">Kode Akses / PIN</label>
+                    <input
+                        id="access_code"
+                        name="access_code"
+                        type="password"
+                        autocomplete="one-time-code"
+                        inputmode="text"
+                        minlength="4"
+                        maxlength="8"
+                        required
+                        placeholder="Masukkan 4–8 karakter PIN"
+                        class="w-full rounded-xl border border-[#DDD6C7] bg-[#FCFBF8] px-4 py-3 text-sm tracking-widest text-center font-semibold text-[#1F2A26] focus:border-[#1F453A] focus:outline-none focus:ring-2 focus:ring-[#1F453A]/15"
+                    >
+                </div>
+                <button
+                    type="submit"
+                    class="w-full rounded-xl bg-[#1F453A] hover:bg-[#17362D] text-white font-semibold text-sm py-3 px-5 cursor-pointer transition-colors"
+                >Buka Undangan</button>
+            </form>
+        {% else %}
+            <div class="rounded-xl bg-[#F8F6F1] border border-[#E5DED1] px-4 py-3 text-xs text-[#5B6662]">
+                Silakan buka undangan melalui tautan personal yang dikirimkan langsung kepada Anda.
+            </div>
+        {% endif %}
+
+        <p class="text-[11px] text-[#838C88] pt-1">Akses dilindungi &amp; tidak diindeks oleh mesin pencari.</p>
+    </main>
+</body>
+</html>

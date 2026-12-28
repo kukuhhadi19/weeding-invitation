@@ -18,7 +18,7 @@
     <!-- Top Status & Tabs Bar -->
     <div class="bg-white rounded-3xl border border-[#F3F4F3] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex flex-wrap gap-1.5">
-            {% for t in [('couple', '1. Mempelai & Musik'), ('events', '2. Acara & Peta'), ('story', '3. Kisah Cinta'), ('gift', '4. Amplop Digital'), ('gallery', '5. Galeri Foto'), ('wishes', '6. Ucapan & Moderasi'), ('publish', '7. Publikasi & Bagikan')] %}
+            {% for t in [('couple', '1. Mempelai & Musik'), ('events', '2. Acara & Peta'), ('story', '3. Kisah Cinta'), ('gift', '4. Amplop Digital'), ('gallery', '5. Galeri Foto'), ('wishes', '6. Ucapan & Moderasi'), ('publish', '7. Publikasi & Privasi')] %}
                 <button
                     type="button"
                     @click="tab = '{{ t.0 }}'"
@@ -531,41 +531,109 @@
                 </div>
             </div>
 
-            <!-- TAB 7: PUBLISH & SHARE -->
-            <div x-show="tab === 'publish'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-5">
-                <div>
-                    <h2 class="font-bold text-base">Publikasi &amp; Bagikan Undangan</h2>
-                    <p class="text-xs text-[#6A7686]">Atur status publikasi undangan dan siapkan tautan khusus untuk setiap nama tamu.</p>
+            <!-- TAB 7: PUBLISH, PRIVACY & SHARE -->
+            <div x-show="tab === 'publish'" x-cloak class="bg-white rounded-3xl border border-[#F3F4F3] p-6 space-y-6">
+                <div class="space-y-4">
+                    <div>
+                        <h2 class="font-bold text-base">Publikasi &amp; Bagikan Undangan</h2>
+                        <p class="text-xs text-[#6A7686]">Atur status publikasi undangan, proteksi Private Mode, dan tautan khusus tamu.</p>
+                    </div>
+
+                    {% if hints|length > 0 %}
+                        <div class="rounded-2xl bg-[#FED71F]/20 border border-[#FED71F] p-4 space-y-1.5 text-xs text-[#7A5900]">
+                            <p class="font-bold">Catatan Kelengkapan (Opsional):</p>
+                            {% for h in hints %}
+                                <p>&bull; {{ h }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        {% if invitation.status != "published" %}
+                            <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/publish') }}">
+                                {{ csrf_field() }}
+                                <button type="submit" class="px-6 py-3 rounded-xl bg-[#30B22D] hover:bg-green-700 text-white text-xs font-bold cursor-pointer">
+                                    Publikasikan Undangan Sekarang
+                                </button>
+                            </form>
+                        {% else %}
+                            <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/unpublish') }}">
+                                {{ csrf_field() }}
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#FED71F] text-[#080C1A] text-xs font-bold cursor-pointer">
+                                    Tarik Kembali ke Draft
+                                </button>
+                            </form>
+                            <a :href="publicUrl" target="_blank" class="px-5 py-2.5 rounded-xl bg-[#165DFF] text-white text-xs font-bold">
+                                Buka Halaman Publik
+                            </a>
+                        {% endif %}
+                    </div>
                 </div>
 
-                {% if hints|length > 0 %}
-                    <div class="rounded-2xl bg-[#FED71F]/20 border border-[#FED71F] p-4 space-y-1.5 text-xs text-[#7A5900]">
-                        <p class="font-bold">Catatan Kelengkapan (Opsional):</p>
-                        {% for h in hints %}
-                            <p>&bull; {{ h }}</p>
-                        {% endfor %}
+                <!-- Private Mode Card (#19) -->
+                <div class="rounded-2xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-[#080C1A]">Private Mode &amp; Anti-Indexing</h3>
+                            <p class="text-[11px] text-[#6A7686] mt-0.5">
+                                Batasi akses dengan kode akses/PIN (opsional) atau tautan tamu khusus, serta blokir pengindeksan mesin pencari (`noindex`).
+                            </p>
+                        </div>
+                        <span
+                            class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"
+                            :class="privacy.is_private ? 'bg-[#080C1A] text-white' : 'bg-slate-200 text-[#6A7686]'"
+                            x-text="privacy.is_private ? 'Privat' : 'Publik'"
+                        ></span>
                     </div>
-                {% endif %}
 
-                <div class="flex flex-wrap items-center gap-3">
-                    {% if invitation.status != "published" %}
-                        <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/publish') }}">
-                            {{ csrf_field() }}
-                            <button type="submit" class="px-6 py-3 rounded-xl bg-[#30B22D] hover:bg-green-700 text-white text-xs font-bold cursor-pointer">
-                                Publikasikan Undangan Sekarang
-                            </button>
-                        </form>
-                    {% else %}
-                        <form method="POST" action="{{ url('/invitations/' ~ invitation.id ~ '/unpublish') }}">
-                            {{ csrf_field() }}
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#FED71F] text-[#080C1A] text-xs font-bold cursor-pointer">
-                                Tarik Kembali ke Draft
-                            </button>
-                        </form>
-                        <a :href="publicUrl" target="_blank" class="px-5 py-2.5 rounded-xl bg-[#165DFF] text-white text-xs font-bold">
-                            Buka Halaman Publik
-                        </a>
-                    {% endif %}
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" x-model="privacy.is_private" class="custom-checkbox">
+                        <span class="text-xs font-semibold text-[#080C1A]">Aktifkan Private Mode</span>
+                    </label>
+
+                    <div x-show="privacy.is_private" x-cloak class="space-y-3 pt-1">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-semibold text-[#080C1A]">Kode Akses / PIN (Opsional, 4&ndash;8 huruf/angka)</label>
+                                <span
+                                    x-show="privacy.has_access_code"
+                                    class="px-2 py-0.5 rounded-full bg-[#30B22D]/15 text-[#228B22] text-[10px] font-bold"
+                                >PIN Aktif</span>
+                            </div>
+                            <input
+                                type="text"
+                                maxlength="8"
+                                x-model="privacy.access_code"
+                                :placeholder="privacy.has_access_code ? 'Biarkan kosong untuk mempertahankan PIN lama' : 'Contoh: NIKAH27'"
+                                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#165DFF]"
+                            >
+                            <label x-show="privacy.has_access_code" class="flex items-center gap-2 text-[11px] text-[#C0392B] font-semibold cursor-pointer">
+                                <input type="checkbox" x-model="privacy.clear_pin" class="rounded border-slate-300">
+                                <span>Hapus PIN (hanya izinkan tautan token tamu)</span>
+                            </label>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-[#080C1A]">Pesan Singkat Gerbang Privat (Opsional)</label>
+                            <textarea
+                                rows="2"
+                                maxlength="280"
+                                x-model="privacy.private_message"
+                                placeholder="Contoh: Silakan masukkan kode akses yang tertera pada pesan WhatsApp undangan Anda."
+                                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#165DFF]"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <button
+                            type="button"
+                            @click="savePrivacy()"
+                            :disabled="privacySaving"
+                            class="px-4 py-2 rounded-xl bg-[#080C1A] hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                            x-text="privacySaving ? 'Menyimpan...' : 'Simpan Pengaturan Privasi'"
+                        >Simpan Pengaturan Privasi</button>
+                    </div>
                 </div>
 
                 <div class="rounded-2xl bg-[#EFF2F7] p-4 space-y-3" x-data="{ guestName: '', copiedGuest: false }">
@@ -660,6 +728,14 @@ document.addEventListener('alpine:init', () => {
         questSaving: false,
         questGreetingUrl: {{ (quest_greeting_audio_url|default(''))|js }},
         questGreetingScript: {{ (quest_greeting_script|default([]))|js }},
+        privacySaving: false,
+        privacy: {
+            is_private: {{ invitation.is_private|js }},
+            has_access_code: {{ (true if invitation.access_code_hash else false)|js }},
+            access_code: '',
+            clear_pin: false,
+            private_message: {{ (invitation.private_message|default(''))|js }},
+        },
         get filteredWishes() {
             const items = Array.isArray(this.wishState.items) ? this.wishState.items : [];
             if (this.wishFilter === 'visible') return items.filter(i => i.is_visible);
@@ -933,6 +1009,24 @@ document.addEventListener('alpine:init', () => {
             if (Array.isArray(data.lines)) this.questGreetingScript = data.lines;
             this.feedbackMsg = data.message || 'Teks karaoke sambutan berhasil disimpan.';
             this.refreshPreview();
+        },
+        async savePrivacy() {
+            if (this.privacySaving) return;
+            this.errorList = [];
+            this.privacySaving = true;
+            const { ok, data } = await this.postJson(
+                '{{ url("/invitations/" ~ invitation.id ~ "/privacy") }}',
+                'PATCH',
+                this.privacy
+            );
+            this.privacySaving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            this.privacy.is_private = Boolean(data.is_private);
+            this.privacy.has_access_code = Boolean(data.has_access_code);
+            this.privacy.access_code = '';
+            this.privacy.clear_pin = false;
+            this.privacy.private_message = data.private_message || '';
+            this.feedbackMsg = data.message || 'Pengaturan privasi disimpan.';
         }
     }));
 });

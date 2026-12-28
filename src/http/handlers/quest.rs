@@ -1,8 +1,9 @@
 use laravel::prelude::*;
+use laravel::view::View;
 use serde_json::json;
 
-use crate::models::Invitation;
-use crate::services::{invitation as invitation_service, quest};
+use crate::models::{Invitation, Template, User};
+use crate::services::{invitation as invitation_service, privacy, quest, theme_config};
 
 #[laravel::query]
 pub struct GreetingsPollQuery {
@@ -33,34 +34,34 @@ async fn find_published_invitation(slug: &str) -> laravel::Result<Invitation> {
         .or_abort(404)
 }
 
-/// Privacy Guard hook prepared for Issue #19 (Private Mode).
-/// Once `invitations.is_private` is added, unauthorized requests will return HTTP 403 here.
-fn ensure_public_access(_invitation: &Invitation, _request: &Request) -> laravel::Result<()> {
-    Ok(())
-}
-
 pub async fn greetings_index(
     Params(slug): Params<String>,
     Query(query): Query<GreetingsPollQuery>,
     request: Request,
-) -> laravel::Result<Json<serde_json::Value>> {
+) -> laravel::Result<Response> {
     let invitation = find_published_invitation(&slug).await?;
-    ensure_public_access(&invitation, &request)?;
+    if let Some(blocked) = privacy::ensure_private_json_access(&invitation, &request).await? {
+        return Ok(blocked);
+    }
 
     let greetings = quest::list_greetings_after(invitation.id, query.after_id.max(0)).await?;
     let last_id = greetings.last().map(|g| g.id).unwrap_or(query.after_id.max(0));
 
-    Ok(Json(json!({
+    let resp = Json(json!({
         "ok": true,
         "greetings": greetings,
         "last_id": last_id,
-    })))
+    }))
+    .into_response();
+    Ok(privacy::apply_robots_header(resp, &invitation))
 }
 
 pub async fn greetings_store(Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
     let client_ip = request.ip();
     let invitation = find_published_invitation(&slug).await?;
-    ensure_public_access(&invitation, &request)?;
+    if let Some(blocked) = privacy::ensure_private_json_access(&invitation, &request).await? {
+        return Ok(blocked);
+    }
 
     let form: GreetingSubmitForm = request.parse()?;
     let input = quest::QuestGreetingSubmitInput {
@@ -74,14 +75,15 @@ pub async fn greetings_store(Params(slug): Params<String>, request: Request) -> 
         Err(too_many) => {
             let retry_after = too_many.retry_after().as_secs().max(1);
             let msg = format!("Tunggu {retry_after} detik sebelum mengirim sapaan berikutnya.");
-            Ok(Json(json!({
+            let resp = Json(json!({
                 "ok": false,
                 "message": msg,
                 "retry_after": retry_after,
             }))
             .with_status(StatusCode::TOO_MANY_REQUESTS)
             .with_header("retry-after", retry_after.to_string())
-            .into_response())
+            .into_response();
+            Ok(privacy::apply_robots_header(resp, &invitation))
         }
         Ok(outcome) => {
             let status = if outcome.honeypot_dropped {
@@ -89,13 +91,106 @@ pub async fn greetings_store(Params(slug): Params<String>, request: Request) -> 
             } else {
                 StatusCode::CREATED
             };
-            Ok(Json(json!({
+            let resp = Json(json!({
                 "ok": true,
                 "greeting": outcome.greeting,
                 "message": outcome.message,
             }))
             .with_status(status)
-            .into_response())
+            .into_response();
+            Ok(privacy::apply_robots_header(resp, &invitation))
         }
     }
+}
+
+/// 100% client-side Virtual Photobooth page (photos never leave the guest's device).
+pub async fn photobooth(Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
+    let invitation = find_published_invitation(&slug).await?;
+    if !privacy::is_request_authorized(&invitation, &request).await? {
+        return Ok(privacy::locked_gate_view(&invitation, None, StatusCode::FORBIDDEN));
+    }
+
+    let template = Template::find(invitation.template_id).await?.or_abort(404)?;
+    let resolved_theme = theme_config::resolve_for_render(&template.theme_config);
+    let data = invitation_service::build_render_data(&invitation, None).await?;
+    let google_fonts_url = theme_config::google_fonts_url(&resolved_theme);
+    let css_vars = theme_config::css_variables_declaration(&resolved_theme);
+
+    let event_label = data
+        .events
+        .first()
+        .map(|ev| ev.title.clone())
+        .unwrap_or_else(|| "Resepsi Pernikahan".to_owned());
+    let venue_label = data.primary_event_location.clone();
+    let date_label = data.primary_event_date.clone();
+    let back_url = format!("/{slug}");
+    let couple_label = format!("{} & {}", data.bride_nickname, data.groom_nickname);
+    let robots_noindex = invitation.is_private;
+
+    let rendered = view(
+        "invitation-templates.quest-photobooth",
+        data! {
+            invitation,
+            photobooth_slug => slug,
+            template,
+            theme_config => resolved_theme,
+            css_vars,
+            google_fonts_url,
+            data,
+            couple_label,
+            event_label,
+            venue_label,
+            date_label,
+            back_url,
+            is_preview => false,
+            robots_noindex,
+            page_title => format!("Photobooth — {couple_label}"),
+        },
+    )
+    .into_response();
+
+    Ok(privacy::apply_robots_header(rendered, &invitation))
+}
+
+/// Authenticated template preview Virtual Photobooth (lets hosts test without publishing).
+pub async fn template_photobooth(user: Authenticated<User>, Params(slug): Params<String>) -> laravel::Result<View> {
+    let template = Template::first_where(Template::slug.eq(&slug)).await?.or_abort(404)?;
+    if !invitation_service::is_template_visible_to_user(&template, Some(&user)).await? {
+        laravel::abort!(404, "Template tidak tersedia.");
+    }
+
+    let resolved_theme = theme_config::resolve_for_render(&template.theme_config);
+    let data = invitation_service::dummy_invitation_data();
+    let google_fonts_url = theme_config::google_fonts_url(&resolved_theme);
+    let css_vars = theme_config::css_variables_declaration(&resolved_theme);
+
+    let event_label = data
+        .events
+        .first()
+        .map(|ev| ev.title.clone())
+        .unwrap_or_else(|| "Resepsi Pernikahan".to_owned());
+    let venue_label = data.primary_event_location.clone();
+    let date_label = data.primary_event_date.clone();
+    let back_url = format!("/templates/{slug}/render");
+    let couple_label = format!("{} & {}", data.bride_nickname, data.groom_nickname);
+
+    Ok(view(
+        "invitation-templates.quest-photobooth",
+        data! {
+            photobooth_slug => format!("preview-{slug}"),
+            template,
+            theme_config => resolved_theme,
+            css_vars,
+            google_fonts_url,
+            data,
+            couple_label,
+            event_label,
+            venue_label,
+            date_label,
+            back_url,
+            is_preview => true,
+            robots_noindex => true,
+            page_title => format!("Pratinjau Photobooth — {couple_label}"),
+        },
+    ))
 }

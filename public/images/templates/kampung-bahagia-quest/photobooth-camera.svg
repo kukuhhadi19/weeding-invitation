@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" fill="none" role="img" aria-label="Ilustrasi kamera instan antik dengan bunga melati dan kucing oren">
+  <rect width="420" height="420" fill="#FFFFFF"/>
+
+  <!-- Soft studio ground shadow -->
+  <ellipse cx="212" cy="338" rx="138" ry="18" fill="#E8DFCE" fill-opacity="0.72"/>
+  <ellipse cx="204" cy="336" rx="92" ry="9" fill="#D5C6AE" fill-opacity="0.5"/>
+
+  <!-- Subtle paper-cut halo circle -->
+  <circle cx="210" cy="212" r="142" fill="#FBF7E9"/>
+  <circle cx="210" cy="212" r="126" fill="#F5EFE0" fill-opacity="0.55"/>
+
+  <!-- Decorative sage botanical sprigs behind -->
+  <g transform="translate(88, 178) rotate(-24)">
+    <path d="M0 78 C2 44 10 18 28 0" stroke="#789276" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M6 52 C-12 46 -18 32 -14 20 C-2 22 8 34 6 52 Z" fill="#9BB396"/>
+    <path d="M12 34 C-2 24 -4 8 4 -2 C14 4 18 18 12 34 Z" fill="#84A081"/>
+    <path d="M10 48 C26 42 36 28 34 16 C22 18 12 30 10 48 Z" fill="#A9C0A3"/>
+    <path d="M18 24 C34 18 42 6 40 -6 C28 -4 18 8 18 24 Z" fill="#8EA88A"/>
+  </g>
+  <g transform="translate(328, 168) rotate(22) scale(-1,1)">
+    <path d="M0 78 C2 44 10 18 28 0" stroke="#789276" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M6 52 C-12 46 -18 32 -14 20 C-2 22 8 34 6 52 Z" fill="#9BB396"/>
+    <path d="M12 34 C-2 24 -4 8 4 -2 C14 4 18 18 12 34 Z" fill="#84A081"/>
+    <path d="M10 48 C26 42 36 28 34 16 C22 18 12 30 10 48 Z" fill="#A9C0A3"/>
+  </g>
+
+  <!-- Friendly ginger tabby cat peeking beside the camera (right) -->
+  <g id="ginger-cat">
+    <!-- Curled tail -->
+    <path d="M312 304 C338 296 348 268 334 252 C325 242 312 249 316 260 C320 270 326 278 308 290 Z" fill="#E39757" stroke="#8F5122" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Body -->
+    <ellipse cx="292" cy="276" rx="44" ry="52" fill="#EAA05F" stroke="#8F5122" stroke-width="2.2"/>
+    <!-- Cream chest patch -->
+    <ellipse cx="280" cy="284" rx="22" ry="30" fill="#FDF2E0"/>
+    <!-- Body tabby stripes -->
+    <path d="M318 258 C311 260 307 264 307 266" stroke="#C06B2E" stroke-width="4" stroke-linecap="round"/>
+    <path d="M324 274 C315 276 310 280 310 282" stroke="#C06B2E" stroke-width="4" stroke-linecap="round"/>
+    <!-- Ears -->
+    <path d="M256 196 L246 164 L276 184 Z" fill="#EAA05F" stroke="#8F5122" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M257 190 L252 174 L268 184 Z" fill="#F2BEB3"/>
+    <path d="M316 196 L326 164 L296 184 Z" fill="#EAA05F" stroke="#8F5122" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M315 190 L320 174 L304 184 Z" fill="#F2BEB3"/>
+    <!-- Head -->
+    <ellipse cx="286" cy="212" rx="40" ry="34" fill="#F0AA6A" stroke="#8F5122" stroke-width="2.2"/>
+    <!-- Forehead tabby markings -->
+    <path d="M286 180 L286 194" stroke="#B9652B" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M275 182 L279 194" stroke="#B9652B" stroke-width="3" stroke-linecap="round"/>
+    <path d="M297 182 L293 194" stroke="#B9652B" stroke-width="3" stroke-linecap="round"/>
+    <!-- Soft cream muzzle -->
+    <ellipse cx="286" cy="222" rx="18" ry="12" fill="#FDF2E0"/>
+    <!-- Happy eyes -->
+    <circle cx="271" cy="210" r="4.8" fill="#3B261C"/>
+    <circle cx="269.6" cy="208.4" r="1.6" fill="#FFFFFF"/>
+    <circle cx="301" cy="210" r="4.8" fill="#3B261C"/>
+    <circle cx="299.6" cy="208.4" r="1.6" fill="#FFFFFF"/>
+    <!-- Blush cheeks -->
+    <ellipse cx="260" cy="220" rx="6" ry="3.5" fill="#E89FA0" fill-opacity="0.55"/>
+    <ellipse cx="312" cy="220" rx="6" ry="3.5" fill="#E89FA0" fill-opacity="0.55"/>
+    <!-- Nose & smile -->
+    <path d="M282 218 L290 218 L286 223 Z" fill="#C96D6B"/>
+    <path d="M286 223 C284 227 279 228 276 225" stroke="#5A3928" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M286 223 C288 227 293 228 296 225" stroke="#5A3928" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Whiskers -->
+    <path d="M262 219 L246 216" stroke="#8F5122" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M262 223 L247 225" stroke="#8F5122" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M310 219 L326 216" stroke="#8F5122" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M310 223 L325 225" stroke="#8F5122" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Front paw resting gently near camera -->
+    <ellipse cx="256" cy="278" rx="14" ry="11" fill="#FDF2E0" stroke="#8F5122" stroke-width="2"/>
+    <path d="M250 278 C250 282 252 285 252 285" stroke="#8F5122" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M258 279 C258 283 259 285 259 285" stroke="#8F5122" stroke-width="1.5" stroke-linecap="round"/>
+    <ellipse cx="272" cy="322" rx="14" ry="10" fill="#FDF2E0" stroke="#8F5122" stroke-width="2"/>
+    <ellipse cx="304" cy="322" rx="14" ry="10" fill="#FDF2E0" stroke="#8F5122" stroke-width="2"/>
+  </g>
+
+  <!-- Vintage ivory & brass instant camera (center-left) -->
+  <g id="vintage-camera">
+    <!-- Top brass bump / viewfinder housing -->
+    <path d="M114 152 L226 152 L238 176 L102 176 Z" fill="#EFE4CC" stroke="#5A4531" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Shutter button (brass) -->
+    <rect x="116" y="138" width="24" height="14" rx="5" fill="#D9B15E" stroke="#5A4531" stroke-width="2"/>
+    <!-- Flash housing -->
+    <rect x="188" y="128" width="38" height="24" rx="5" fill="#D9B15E" stroke="#5A4531" stroke-width="2"/>
+    <rect x="194" y="133" width="26" height="14" rx="3" fill="#FFFDF4" stroke="#8C6D32" stroke-width="1.5"/>
+    <line x1="201" y1="133" x2="201" y2="147" stroke="#E8D8AE" stroke-width="1.5"/>
+    <line x1="207" y1="133" x2="207" y2="147" stroke="#E8D8AE" stroke-width="1.5"/>
+    <line x1="213" y1="133" x2="213" y2="147" stroke="#E8D8AE" stroke-width="1.5"/>
+
+    <!-- Main ivory body -->
+    <rect x="82" y="176" width="176" height="142" rx="22" fill="#FBF7EE" stroke="#5A4531" stroke-width="2.6"/>
+    <!-- Warm brass trim band -->
+    <rect x="82" y="202" width="176" height="12" fill="#DFBB70" fill-opacity="0.72"/>
+    <!-- Subtle inner panel shading -->
+    <rect x="92" y="218" width="156" height="74" rx="14" fill="#F1E7D2" fill-opacity="0.6"/>
+    <!-- Lower vintage brass photo eject slot -->
+    <rect x="108" y="294" width="124" height="12" rx="6" fill="#4E3B2B"/>
+    <!-- Ejecting tiny blank Polaroid slip -->
+    <path d="M124 298 L216 298 L220 330 C220 333 218 335 215 335 L125 335 C122 335 120 333 120 330 Z" fill="#FFFFFF" stroke="#B7A68C" stroke-width="1.8"/>
+    <rect x="130" y="300" width="80" height="22" rx="2" fill="#DCECF2"/>
+
+    <!-- Viewfinder window -->
+    <rect x="104" y="183" width="28" height="14" rx="4" fill="#3B4D54" stroke="#5A4531" stroke-width="1.8"/>
+    <rect x="109" y="186" width="9" height="4" rx="1.5" fill="#A9D2DE" fill-opacity="0.7"/>
+    <!-- Subtle pastel wedding stripe badge -->
+    <g transform="translate(154, 185)">
+      <rect x="0" y="0" width="6" height="10" rx="1" fill="#C97C8B"/>
+      <rect x="7" y="0" width="6" height="10" rx="1" fill="#DFB766"/>
+      <rect x="14" y="0" width="6" height="10" rx="1" fill="#84A98C"/>
+      <rect x="21" y="0" width="6" height="10" rx="1" fill="#7CA8B8"/>
+    </g>
+
+    <!-- Multi-layered vintage camera lens -->
+    <circle cx="170" cy="248" r="46" fill="#C99F4E" stroke="#5A4531" stroke-width="2.6"/>
+    <circle cx="170" cy="248" r="39" fill="#E8CA82" stroke="#8C6D32" stroke-width="1.6"/>
+    <circle cx="170" cy="248" r="32" fill="#2A343B" stroke="#182026" stroke-width="2"/>
+    <circle cx="170" cy="248" r="22" fill="#1F2F3B"/>
+    <circle cx="170" cy="248" r="14" fill="#141E26"/>
+    <!-- Glass reflections -->
+    <ellipse cx="158" cy="236" rx="8" ry="5" transform="rotate(-32 158 236)" fill="#FFFFFF" fill-opacity="0.45"/>
+    <circle cx="180" cy="259" r="4" fill="#9ED2E0" fill-opacity="0.42"/>
+  </g>
+
+  <!-- Two delicate jasmine blossoms (melati) & sage leaf tucked on top-left corner -->
+  <g transform="translate(96, 174)">
+    <path d="M-8 10 C-26 2 -32 -14 -20 -24 C-6 -20 0 -4 -8 10 Z" fill="#84A98C" stroke="#5B7861" stroke-width="1.6"/>
+    <path d="M-24 22 C-40 24 -46 14 -40 4 C-28 4 -22 12 -24 22 Z" fill="#9CB9A1" stroke="#5B7861" stroke-width="1.5"/>
+    <!-- Blossom 1 -->
+    <g transform="translate(-4, -2)">
+      <circle cx="0" cy="-9" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="8.5" cy="-3" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="5.2" cy="7.5" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="-5.2" cy="7.5" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="-8.5" cy="-3" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="0" cy="0" r="4.8" fill="#E9C46A"/>
+    </g>
+    <!-- Blossom 2 -->
+    <g transform="translate(18, 12) scale(0.82)">
+      <circle cx="0" cy="-9" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="8.5" cy="-3" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="5.2" cy="7.5" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="-5.2" cy="7.5" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="-8.5" cy="-3" r="6.5" fill="#FFFFFF" stroke="#D5C8AD" stroke-width="1.2"/>
+      <circle cx="0" cy="0" r="4.8" fill="#E9C46A"/>
+    </g>
+  </g>
+
+  <!-- Subtle sparkles -->
+  <path d="M104 114 L107 104 L110 114 L120 117 L110 120 L107 130 L104 120 L94 117 Z" fill="#E1C27A"/>
+  <circle cx="316" cy="128" r="4" fill="#9BB396"/>
+  <circle cx="144" cy="106" r="3" fill="#E0A3B2"/>
+</svg>

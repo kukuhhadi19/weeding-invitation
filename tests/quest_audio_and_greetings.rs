@@ -1,5 +1,5 @@
-use app::models::{Invitation, Template, User};
-use app::services::quest;
+use app::models::{Invitation, Template, User, Wish};
+use app::services::{quest, wish};
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::storage;
@@ -255,6 +255,249 @@ async fn quest_sapa_tamu_validation_honeypot_rate_limit_and_polling(app: Applica
         .await
         .assert_ok()
         .assert_dont_see("Siti");
+
+    Ok(())
+}
+
+fn fake_webm_bytes() -> Vec<u8> {
+    let mut bytes = vec![0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x86, 0x81, 0x01, 0x42, 0xF7, 0x81];
+    bytes.extend_from_slice(&[0u8; 64]);
+    bytes
+}
+
+#[test]
+fn voice_note_magic_bytes_and_stickers_whitelist() {
+    assert!(wish::is_valid_voice_note_magic_bytes("webm", &fake_webm_bytes()));
+    assert!(wish::is_valid_voice_note_magic_bytes(
+        "ogg",
+        b"OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00"
+    ));
+    assert!(wish::is_valid_voice_note_magic_bytes("mp3", &fake_mp3_bytes()));
+    assert!(wish::is_valid_voice_note_magic_bytes("wav", &fake_wav_bytes()));
+    assert!(wish::is_valid_voice_note_magic_bytes(
+        "m4a",
+        b"\x00\x00\x00\x18ftypM4A \x00\x00"
+    ));
+    assert!(!wish::is_valid_voice_note_magic_bytes(
+        "webm",
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    ));
+
+    assert_eq!(
+        wish::sticker_url_for("sakinah").as_deref(),
+        Some("/images/stickers/sakinah.svg")
+    );
+    assert_eq!(wish::sticker_url_for("https://evil.example/x.gif"), None);
+    for (key, _) in wish::ALLOWED_STICKERS {
+        let p = format!("public/images/stickers/{key}.svg");
+        assert!(std::path::Path::new(&p).exists(), "missing sticker asset: {p}");
+    }
+}
+
+#[laravel::test]
+async fn quest_wish_stickers_voice_note_upload_and_cleanup(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    app.seed(app::seeders::templates).await;
+
+    let owner = User::factory().create().await?;
+    let quest_tpl = Template::first_where(Template::slug.eq("kampung-bahagia-quest"))
+        .await?
+        .expect("kampung-bahagia-quest seeded");
+
+    let inv = create!(Invitation {
+        user_id: owner.id,
+        template_id: quest_tpl.id,
+        slug: "quest-vn-demo",
+        status: Invitation::STATUS_PUBLISHED,
+        groom_name: "Arif",
+        bride_name: "Nadia",
+        music_enabled: false,
+        wishes_auto_approve: true,
+        published_at: laravel::now(),
+    })
+    .await?;
+
+    // Public Quest view includes sticker picker and voice-note recorder
+    app.get("/quest-vn-demo")
+        .await
+        .assert_ok()
+        .assert_see("data-wish-voice-recorder")
+        .assert_see("data-wish-sticker");
+
+    // Reject illegal sticker_key
+    app.post("/quest-vn-demo/wishes")
+        .header("accept", "application/json")
+        .json(json!({
+            "guest_name": "Rina",
+            "attendance": "hadir",
+            "message": "Selamat ya!",
+            "sticker_key": "evil_external_url"
+        }))
+        .await
+        .assert_invalid(&["sticker_key"]);
+
+    // Reject spoofed file masquerading as webm
+    app.post("/quest-vn-demo/wishes/voice-note")
+        .header("accept", "application/json")
+        .form([
+            ("guest_name", "Rina"),
+            ("attendance", "hadir"),
+            ("message", "Doa terbaik"),
+            ("sticker_key", "sakinah"),
+            ("duration_sec", "12"),
+        ])
+        .attach(
+            "voice_note",
+            Attachment::from_data(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR".to_vec(), "spoof.webm"),
+        )
+        .await
+        .assert_invalid(&["voice_note"]);
+
+    // Reject duration > 60 seconds
+    app.post("/quest-vn-demo/wishes/voice-note")
+        .header("accept", "application/json")
+        .form([
+            ("guest_name", "Rina"),
+            ("attendance", "hadir"),
+            ("message", "Terlalu panjang"),
+            ("duration_sec", "90"),
+        ])
+        .attach("voice_note", Attachment::from_data(fake_webm_bytes(), "long.webm"))
+        .await
+        .assert_invalid(&["duration_sec"]);
+
+    // Valid WebM voice-note + sticker succeeds
+    let created = app
+        .post("/quest-vn-demo/wishes/voice-note")
+        .header("accept", "application/json")
+        .form([
+            ("guest_name", "Rina"),
+            ("attendance", "hadir"),
+            ("message", "Bahagia selalu!"),
+            ("sticker_key", "sakinah"),
+            ("duration_sec", "15"),
+        ])
+        .attach("voice_note", Attachment::from_data(fake_webm_bytes(), "doa.webm"))
+        .await;
+    created.assert_created();
+
+    let payload: serde_json::Value = serde_json::from_str(&created.text()).expect("json");
+    assert_eq!(payload["wish"]["sticker_key"], "sakinah");
+    assert_eq!(payload["wish"]["sticker_url"], "/images/stickers/sakinah.svg");
+    assert_eq!(payload["wish"]["voice_note_duration_sec"], 15);
+    let first_wish_id = payload["wish"]["id"].as_i64().expect("wish id");
+
+    let first_vn_path = Wish::find_or_fail(first_wish_id)
+        .await?
+        .voice_note_path
+        .expect("voice note saved");
+    disk.assert_exists(&first_vn_path).await;
+
+    // Deleting individual wish removes voice_note file from storage
+    wish::delete_wish(&inv, first_wish_id).await?;
+    disk.assert_missing(&first_vn_path).await;
+
+    // Verify Hooks::deleting on Invitation also deletes attached wish voice notes
+    let second_path = "invitations/999/wishes/vn-hook-check.webm".to_owned();
+    disk.put(&second_path, fake_webm_bytes()).await?;
+    create!(Wish {
+        invitation_id: inv.id,
+        guest_name: "Dedi",
+        message: "Doa",
+        attendance: Wish::ATTENDANCE_HADIR,
+        voice_note_path: Some(second_path.clone()),
+        is_visible: true,
+    })
+    .await?;
+    let fresh_inv = Invitation::find_or_fail(inv.id).await?;
+    fresh_inv.delete().await?;
+    disk.assert_missing(&second_path).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn quest_photobooth_renders_all_layouts_before_catch_all_and_stays_client_side(
+    app: Application,
+) -> laravel::Result<()> {
+    app.seed(app::seeders::templates).await;
+    let owner = User::factory().create().await?;
+    let quest_tpl = Template::first_where(Template::slug.eq("kampung-bahagia-quest"))
+        .await?
+        .expect("kampung-bahagia-quest seeded");
+
+    // Draft invitation must not expose photobooth route
+    create!(Invitation {
+        user_id: owner.id,
+        template_id: quest_tpl.id,
+        slug: "quest-pb-draft",
+        status: Invitation::STATUS_DRAFT,
+        groom_name: "Arif",
+        bride_name: "Nadia",
+        music_enabled: false,
+        wishes_auto_approve: true,
+    })
+    .await?;
+
+    app.get("/quest-pb-draft/photobooth").await.assert_not_found();
+    app.get("/missing-slug-xyz/photobooth").await.assert_not_found();
+
+    // Published invitation renders complete 3-step client-side photobooth
+    create!(Invitation {
+        user_id: owner.id,
+        template_id: quest_tpl.id,
+        slug: "quest-pb-live",
+        status: Invitation::STATUS_PUBLISHED,
+        groom_name: "Arif Pratama",
+        groom_nickname: Some("Arif".to_owned()),
+        bride_name: "Nadia Lestari",
+        bride_nickname: Some("Nadia".to_owned()),
+        music_enabled: false,
+        wishes_auto_approve: true,
+        published_at: laravel::now(),
+    })
+    .await?;
+
+    // Quest world modal links directly to /{slug}/photobooth
+    app.get("/quest-pb-live")
+        .await
+        .assert_ok()
+        .assert_see("/quest-pb-live/photobooth")
+        .assert_see("data-quest-photobooth-link");
+
+    // Photobooth page renders all 4 layouts, pre-permission primer, privacy notice, and ZERO upload forms
+    app.get("/quest-pb-live/photobooth")
+        .await
+        .assert_ok()
+        .assert_see("Nadia &amp; Arif")
+        .assert_see("Pilih tata letak")
+        .assert_see("data-layout-card=\"strip\"")
+        .assert_see("data-layout-card=\"grid\"")
+        .assert_see("data-layout-card=\"portrait\"")
+        .assert_see("data-layout-card=\"duet\"")
+        .assert_see("Sebelum kamera menyala")
+        .assert_see("Lanjutkan ke kamera")
+        .assert_see("Pilih foto dari galeri")
+        .assert_see("Nanti saja")
+        .assert_see("Unduh PNG")
+        .assert_see("Ulangi Sesi")
+        .assert_see("href=\"/quest-pb-live\"")
+        .assert_dont_see("<form action=")
+        .assert_dont_see("enctype=\"multipart/form-data\"");
+
+    // Required static assets exist
+    for asset in [
+        "public/images/templates/kampung-bahagia-quest/photobooth-hero.jpg",
+        "public/images/templates/kampung-bahagia-quest/photobooth-camera.svg",
+        "public/images/templates/kampung-bahagia-quest/frames/ivory-floral.svg",
+        "public/images/templates/kampung-bahagia-quest/frames/nusantara-gold.svg",
+        "public/images/templates/kampung-bahagia-quest/frames/minimal-clean.svg",
+    ] {
+        assert!(
+            std::path::Path::new(asset).exists(),
+            "missing photobooth asset: {asset}"
+        );
+    }
 
     Ok(())
 }

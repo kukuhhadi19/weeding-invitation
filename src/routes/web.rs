@@ -56,6 +56,7 @@ pub fn routes(route: &mut Router) {
             route.get("/templates", templates::index);
             route.get("/templates/{slug}/preview", templates::preview);
             route.get("/templates/{slug}/render", templates::render);
+            route.get("/templates/{slug}/photobooth", quest::template_photobooth);
 
             route.get("/invitations", invitations::index);
             route
@@ -97,6 +98,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/invitations/{id}/wishes/{wish}", invitations::delete_wish);
             route.post("/invitations/{id}/publish", invitations::publish);
             route.post("/invitations/{id}/unpublish", invitations::unpublish);
+            route.patch("/invitations/{id}/privacy", invitations::update_privacy);
             route.delete("/invitations/{id}", invitations::destroy);
             route.get("/invitations/{id}/render", invitations::render);
 
@@ -132,11 +134,14 @@ pub fn routes(route: &mut Router) {
             route.get("/templates/{id}/preview", admin::templates::preview);
         });
 
-    // Public Wall of Wishes & Quest Sapa Tamu endpoints (before catch-all /{slug}).
+    // Public Wall of Wishes, Quest Sapa Tamu, Virtual Photobooth & Private Unlock (before catch-all /{slug}).
+    route.post("/{slug}/unlock", invitations::unlock);
     route.get("/{slug}/wishes", wishes::index);
     route.post("/{slug}/wishes", wishes::store);
+    route.post("/{slug}/wishes/voice-note", wishes::store_voice_note);
     route.get("/{slug}/quest/greetings", quest::greetings_index);
     route.post("/{slug}/quest/greetings", quest::greetings_store);
+    route.get("/{slug}/photobooth", quest::photobooth);
 
     // Catch-all public wedding invitation route MUST remain last.
     route.get("/{slug}", invitations::public_show);

@@ -12,6 +12,9 @@ pub struct Wish {
     #[default]
     pub attendance: String,
     pub ip_address: Option<String>,
+    pub sticker_key: Option<String>,
+    pub voice_note_path: Option<String>,
+    pub voice_note_duration_sec: Option<i32>,
     #[default]
     pub is_visible: bool,
     pub created_at: Timestamp,

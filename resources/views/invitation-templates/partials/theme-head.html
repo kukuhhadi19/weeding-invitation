@@ -1,6 +1,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="{{ google_fonts_url }}" rel="stylesheet">
+{% if robots_noindex %}
+    <meta name="robots" content="noindex, nofollow">
+{% endif %}
 <meta name="csrf-token" content="{{ csrf_token() }}">
 {% if og_description %}
     <meta name="description" content="{{ og_description }}">

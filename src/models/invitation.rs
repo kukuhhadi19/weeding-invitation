@@ -46,6 +46,10 @@ pub struct Invitation {
     pub quest_greeting_script: Option<db::Json<Vec<QuestGreetingLine>>>,
     #[default]
     pub wishes_auto_approve: bool,
+    #[default]
+    pub is_private: bool,
+    pub access_code_hash: Option<String>,
+    pub private_message: Option<String>,
     pub last_autosaved_at: Option<Timestamp>,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -89,10 +93,16 @@ impl Hooks for Invitation {
             .filter(GalleryPhoto::invitation_id.eq(self.id))
             .get()
             .await?;
+        let wishes = Wish::query().filter(Wish::invitation_id.eq(self.id)).get().await?;
 
         if let Ok(disk) = storage::disk("public") {
             for photo in photos {
                 let _ = disk.delete(&photo.photo_path).await;
+            }
+            for w in wishes {
+                if let Some(ref vn_path) = w.voice_note_path {
+                    let _ = disk.delete(vn_path).await;
+                }
             }
             if let Some(ref greeting_path) = self.quest_greeting_audio_path {
                 let _ = disk.delete(greeting_path).await;

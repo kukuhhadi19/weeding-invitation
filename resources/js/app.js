@@ -1,8 +1,10 @@
 import Alpine from 'alpinejs';
 import { createQuestControls } from './quest/controls.js';
 import { createQuestEngine } from './quest/engine.js';
+import { createQuestPhotobooth } from './quest/photobooth.js';
 
 window.Alpine = Alpine;
+Alpine.data('questPhotobooth', createQuestPhotobooth);
 
 window.copyToClipboard = async function (text) {
     if (!text) return false;
@@ -246,6 +248,44 @@ Alpine.data('invitationMusic', (musicUrl, youtubeId) => ({
     },
 }));
 
+Alpine.data('voicePlayer', (url, initialDurationSec = 0) => ({
+    url,
+    playing: false,
+    current: 0,
+    duration: Number(initialDurationSec) || 0,
+    onMeta(event) {
+        const d = Number(event?.target?.duration || 0);
+        if (Number.isFinite(d) && d > 0) {
+            this.duration = d;
+        }
+    },
+    onTime(event) {
+        this.current = Number(event?.target?.currentTime || 0);
+    },
+    onEnded() {
+        this.playing = false;
+        this.current = 0;
+    },
+    toggle() {
+        const audio = this.$refs.audio;
+        if (!audio) return;
+        if (this.playing) audio.pause();
+        else audio.play().catch(() => {});
+    },
+    seek(val) {
+        const audio = this.$refs.audio;
+        const next = Number(val) || 0;
+        if (audio) audio.currentTime = next;
+        this.current = next;
+    },
+    format(sec) {
+        const safe = Math.max(0, Math.floor(Number(sec) || 0));
+        const m = Math.floor(safe / 60);
+        const s = String(safe % 60).padStart(2, '0');
+        return `${m}:${s}`;
+    },
+}));
+
 Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initialSummary) => ({
     hydrated: false,
     postUrl,
@@ -253,6 +293,28 @@ Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initia
     guestName: initialGuest || '',
     attendance: 'hadir',
     message: '',
+    stickerKey: '',
+    stickers: [
+        { key: 'sakinah', label: 'Sakinah', url: '/images/stickers/sakinah.svg' },
+        { key: 'selamat', label: 'Selamat', url: '/images/stickers/selamat.svg' },
+        { key: 'doa', label: 'Doa Baik', url: '/images/stickers/doa.svg' },
+        { key: 'cinta', label: 'Langgeng', url: '/images/stickers/cinta.svg' },
+        { key: 'sehat', label: 'Berkah', url: '/images/stickers/sehat.svg' },
+        { key: 'meriah', label: 'Meriah', url: '/images/stickers/meriah.svg' },
+    ],
+    mediaSupported:
+        typeof window !== 'undefined' &&
+        Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') &&
+        typeof window.MediaRecorder === 'function',
+    recording: false,
+    recordingSec: 0,
+    recordTimer: null,
+    mediaRecorder: null,
+    mediaStream: null,
+    voiceChunks: [],
+    voiceBlob: null,
+    voicePreviewUrl: '',
+    voiceDurationSec: 0,
     website: '',
     wishes: Array.isArray(initialWishes) ? initialWishes : [],
     summary: initialSummary || {
@@ -284,6 +346,92 @@ Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initia
         if (this.pollTimer) {
             clearInterval(this.pollTimer);
             this.pollTimer = null;
+        }
+        this.cleanupRecorder();
+        this.clearVoiceNote();
+    },
+    toggleSticker(key) {
+        this.stickerKey = this.stickerKey === key ? '' : key;
+    },
+    formatVoiceTime(sec) {
+        const safe = Math.max(0, Math.floor(Number(sec) || 0));
+        return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+    },
+    cleanupRecorder() {
+        if (this.recordTimer) {
+            clearInterval(this.recordTimer);
+            this.recordTimer = null;
+        }
+        if (this.mediaStream) {
+            for (const track of this.mediaStream.getTracks()) track.stop();
+            this.mediaStream = null;
+        }
+        this.mediaRecorder = null;
+        this.recording = false;
+    },
+    clearVoiceNote() {
+        if (this.voicePreviewUrl) {
+            URL.revokeObjectURL(this.voicePreviewUrl);
+            this.voicePreviewUrl = '';
+        }
+        this.voiceBlob = null;
+        this.voiceChunks = [];
+        this.voiceDurationSec = 0;
+        this.recordingSec = 0;
+    },
+    async startRecording() {
+        if (!this.mediaSupported || this.recording) return;
+        this.errorMessage = '';
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(
+                (mime) => window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(mime),
+            );
+            const recorder = preferredMime
+                ? new window.MediaRecorder(stream, { mimeType: preferredMime })
+                : new window.MediaRecorder(stream);
+
+            this.clearVoiceNote();
+            this.mediaStream = stream;
+            this.mediaRecorder = recorder;
+            this.voiceChunks = [];
+            this.recording = true;
+            this.recordingSec = 0;
+
+            recorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) this.voiceChunks.push(ev.data);
+            };
+            recorder.onstop = () => {
+                const mimeType = recorder.mimeType || preferredMime || 'audio/webm';
+                const blob = new Blob(this.voiceChunks, { type: mimeType });
+                if (blob.size > 2 * 1024 * 1024) {
+                    this.errorMessage = 'Ukuran rekaman melebihi batas 2 MB. Coba rekam lebih singkat.';
+                    this.clearVoiceNote();
+                } else if (blob.size > 0) {
+                    this.voiceBlob = blob;
+                    this.voiceDurationSec = Math.max(1, Math.min(60, this.recordingSec));
+                    this.voicePreviewUrl = URL.createObjectURL(blob);
+                }
+                this.cleanupRecorder();
+            };
+
+            recorder.start();
+            this.recordTimer = setInterval(() => {
+                this.recordingSec += 1;
+                if (this.recordingSec >= 60) {
+                    this.stopRecording();
+                }
+            }, 1000);
+        } catch {
+            this.cleanupRecorder();
+            this.errorMessage = 'Izin mikrofon ditolak atau tidak tersedia pada perangkat ini.';
+        }
+    },
+    stopRecording() {
+        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+            this.mediaRecorder.stop();
+        } else {
+            this.cleanupRecorder();
         }
     },
     get messageCount() {
@@ -321,20 +469,47 @@ Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initia
         this.fieldErrors = {};
 
         try {
-            const res = await fetch(this.postUrl, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': this.csrfToken(),
-                },
-                body: JSON.stringify({
-                    guest_name: this.guestName,
-                    attendance: this.attendance,
-                    message: this.message,
-                    website: this.website,
-                }),
-            });
+            let res;
+            if (this.voiceBlob) {
+                const fd = new FormData();
+                const ext = this.voiceBlob.type.includes('ogg')
+                    ? 'ogg'
+                    : this.voiceBlob.type.includes('mp4')
+                      ? 'm4a'
+                      : 'webm';
+                fd.append('guest_name', this.guestName);
+                fd.append('attendance', this.attendance);
+                fd.append('message', this.message);
+                fd.append('sticker_key', this.stickerKey);
+                fd.append('duration_sec', String(this.voiceDurationSec || 1));
+                fd.append('website', this.website);
+                fd.append('voice_note', this.voiceBlob, `voice-note.${ext}`);
+
+                res = await fetch(`${this.postUrl}/voice-note`, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken(),
+                    },
+                    body: fd,
+                });
+            } else {
+                res = await fetch(this.postUrl, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken(),
+                    },
+                    body: JSON.stringify({
+                        guest_name: this.guestName,
+                        attendance: this.attendance,
+                        message: this.message,
+                        sticker_key: this.stickerKey,
+                        website: this.website,
+                    }),
+                });
+            }
 
             const data = await res.json().catch(() => ({}));
 
@@ -363,6 +538,8 @@ Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initia
             }
             this.statusMessage = data.message || 'Ucapan dan doa Anda berhasil dikirim!';
             this.message = '';
+            this.stickerKey = '';
+            this.clearVoiceNote();
             this.website = '';
         } catch {
             this.errorMessage = 'Terjadi gangguan jaringan saat mengirim ucapan. Silakan coba lagi.';
@@ -474,7 +651,7 @@ const QUEST_I18N = {
         eventsEmpty: 'Jadwal acara akan segera diumumkan.',
         galleryEmpty: 'Album foto prewedding belum diunggah. Momen terbaik akan tampil di sini.',
         giftEmpty: 'Informasi amplop digital belum ditambahkan. Doa restu Anda adalah hadiah terindah.',
-        photoboothSoon: 'Saung Foto interaktif (Virtual Photobooth) sedang disiapkan pada fase Q3.',
+        photoboothSoon: 'Virtual Photobooth aktif pada tautan undangan publik yang sudah diterbitkan.',
         openSimple: 'Buka Undangan Lengkap',
         simpleBanner: 'Mode Sederhana',
         backToMap: 'Peta Desa',
@@ -556,7 +733,7 @@ const QUEST_I18N = {
         eventsEmpty: 'Event schedule will be announced soon.',
         galleryEmpty: 'No prewedding photos uploaded yet. Our favorite moments will appear here.',
         giftEmpty: 'No digital gift accounts added yet. Your warm prayers are the greatest gift.',
-        photoboothSoon: 'Interactive Saung Foto (Virtual Photobooth) unlocks in phase Q3.',
+        photoboothSoon: 'Virtual Photobooth is available on published public invitation links.',
         openSimple: 'Read Full Invitation',
         simpleBanner: 'Simple Mode',
         backToMap: 'Village Map',
