@@ -26,6 +26,9 @@ export async function createQuestEngine(canvas, options = {}) {
 
     let activeAvatar = options.avatar === 'wanita' ? 'wanita' : 'pria';
     let paused = Boolean(options.paused);
+    const reducedMotion = Boolean(options.reducedMotion);
+    const onCameraChange = typeof options.onCameraChange === 'function' ? options.onCameraChange : null;
+    let lastCamKey = '';
     let destroyed = false;
     let rafId = null;
     let lastTs = 0;
@@ -51,6 +54,24 @@ export async function createQuestEngine(canvas, options = {}) {
     let viewCssW = map.worldWidth;
     let viewCssH = map.worldHeight;
 
+    function emitCamera() {
+        if (!onCameraChange) return;
+        const cx = Math.round(camera.x * 10) / 10;
+        const cy = Math.round(camera.y * 10) / 10;
+        const sc = Math.round(scale * 1000) / 1000;
+        const key = `${cx}:${cy}:${sc}`;
+        if (key !== lastCamKey) {
+            lastCamKey = key;
+            onCameraChange({
+                x: camera.x,
+                y: camera.y,
+                scale,
+                worldWidth: map.worldWidth,
+                worldHeight: map.worldHeight,
+            });
+        }
+    }
+
     function resize() {
         const rect = canvas.parentElement
             ? canvas.parentElement.getBoundingClientRect()
@@ -72,6 +93,7 @@ export async function createQuestEngine(canvas, options = {}) {
 
         ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
         ctx.imageSmoothingEnabled = false;
+        emitCamera();
     }
 
     function updateFacing(vx, vy) {
@@ -107,7 +129,14 @@ export async function createQuestEngine(canvas, options = {}) {
         }
 
         ambient.step(player);
-        updateCamera(camera, player.x, player.y, dt, 8);
+        if (reducedMotion) {
+            camera.x = player.x - camera.viewWidth / 2;
+            camera.y = player.y - camera.viewHeight / 2;
+            clampCamera(camera);
+        } else {
+            updateCamera(camera, player.x, player.y, dt, 8);
+        }
+        emitCamera();
 
         if (onNearestLandmarkChange) {
             const nearest = getNearestLandmark();
@@ -145,14 +174,44 @@ export async function createQuestEngine(canvas, options = {}) {
 
         const fw = spriteMeta.frameWidth;
         const fh = spriteMeta.frameHeight;
-        const drawW = fw * (spriteMeta.scale || 1.5);
-        const drawH = fh * (spriteMeta.scale || 1.5);
+        const baseScale = spriteMeta.scale || 1.0;
+        const drawW = fw * baseScale;
+        const drawH = fh * baseScale;
 
-        // Anchor sprite feet right at player (x, y)
-        const drawX = Math.round(player.x - drawW / 2);
-        const drawY = Math.round(player.y - drawH + 5);
+        // Soft glowing RPG ground aura ring so character pops cleanly over village terrain
+        ctx.save();
+        ctx.fillStyle = 'rgba(251, 247, 233, 0.22)';
+        ctx.strokeStyle = 'rgba(251, 247, 233, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 1, 20, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
 
-        ctx.drawImage(sheet, col * fw, row * fh, fw, fh, drawX, drawY, drawW, drawH);
+        // Subtle grounded contact shadow
+        ctx.fillStyle = 'rgba(23, 59, 50, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 2, 12, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Smooth walk bounce, gentle squash/stretch, and slight sway (toned down under reducedMotion)
+        const stride = player.moving && !reducedMotion ? Math.sin(animTime * 12) : 0;
+        const bobY = player.moving && !reducedMotion ? -Math.abs(stride) * 3.5 : 0;
+        const tilt = player.moving && !reducedMotion ? stride * 0.045 : 0;
+        const breathe = !player.moving && !reducedMotion ? Math.sin(elapsed * 2.6) * 0.015 : 0;
+        const sx = 1 + breathe * 0.6;
+        const sy = 1 - breathe;
+
+        ctx.translate(player.x, player.y + 3 + bobY);
+        ctx.rotate(tilt);
+        ctx.scale(sx, sy);
+
+        // Render high-detail sprite smoothly so rounded outlines look crisp & soft
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+        ctx.restore();
+        ctx.imageSmoothingEnabled = false;
     }
 
     function render() {
@@ -167,13 +226,13 @@ export async function createQuestEngine(canvas, options = {}) {
         renderDecorations();
 
         // 3. Ambient village life behind player (ripples, waving NPC, following ducklings)
-        ambient.renderBack(ctx, elapsed);
+        ambient.renderBack(ctx, elapsed, reducedMotion);
 
         // 4. Player 4-direction sprite
         renderPlayer();
 
         // 5. Foreground ambient effects (lantern fireflies & butterflies)
-        ambient.renderFront(ctx, elapsed);
+        ambient.renderFront(ctx, elapsed, reducedMotion);
 
         ctx.restore();
     }
@@ -211,6 +270,7 @@ export async function createQuestEngine(canvas, options = {}) {
     camera.x = player.x - camera.viewWidth / 2;
     camera.y = player.y - camera.viewHeight / 2;
     clampCamera(camera);
+    emitCamera();
 
     window.addEventListener('resize', handleResize);
     rafId = window.requestAnimationFrame(frame);

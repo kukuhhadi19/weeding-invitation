@@ -321,14 +321,14 @@ fn quest_q2_canvas_map_and_sprite_sheets_are_valid() {
     assert!(map["collisions"].as_array().is_some_and(|a| a.len() >= 10));
     assert!(map["landmarks"].as_array().is_some_and(|a| a.len() == 6));
 
-    // Verify PNG sprite sheets decode as 128x128 (4x4 grid of 32x32 frames)
+    // Verify PNG sprite sheets decode as 256x256 (4x4 grid of 64x64 high-detail frames)
     for sprite in [
         "public/images/templates/kampung-bahagia-quest/pria-sprite.png",
         "public/images/templates/kampung-bahagia-quest/wanita-sprite.png",
     ] {
         let img = image::open(sprite).expect("decode sprite sheet");
-        assert_eq!(img.width(), 128, "{sprite} must be 4x32px wide");
-        assert_eq!(img.height(), 128, "{sprite} must be 4x32px tall");
+        assert_eq!(img.width(), 256, "{sprite} must be 4x64px wide");
+        assert_eq!(img.height(), 256, "{sprite} must be 4x64px tall");
     }
 
     let tileset = image::open("public/images/templates/kampung-bahagia-quest/tileset.png").expect("decode tileset");

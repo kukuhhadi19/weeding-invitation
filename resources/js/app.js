@@ -481,7 +481,20 @@ const QUEST_I18N = {
         moveLabel: 'GERAK',
         actionLabel: 'AKSI',
         actionOpenPrefix: 'Buka',
+        actionOpenBadge: 'BUKA',
         actionHint: 'Tombol aksi landmark',
+        bannerCouple: 'Kenalan dengan mempelai',
+        bannerEvents: 'Lihat susunan acara',
+        bannerGallery: 'Jelajahi album foto',
+        bannerWishes: 'Kirim ucapan & RSVP',
+        bannerGift: 'Lihat kotak hadiah',
+        bannerPhotobooth: 'Coba Saung Foto',
+        shortCouple: 'Mempelai',
+        shortEvents: 'Acara',
+        shortGallery: 'Galeri',
+        shortWishes: 'Ucapan',
+        shortGift: 'Hadiah',
+        shortPhotobooth: 'Foto',
         greetingFrom: 'DARI',
         greetingDefaultLine: 'Dengarkan salam hangat dari kami berdua...',
         greetingPlay: 'Putar sambutan',
@@ -550,7 +563,20 @@ const QUEST_I18N = {
         moveLabel: 'MOVE',
         actionLabel: 'ACT',
         actionOpenPrefix: 'Open',
+        actionOpenBadge: 'OPEN',
         actionHint: 'Interact with nearby landmark',
+        bannerCouple: 'Meet the couple',
+        bannerEvents: 'View event schedule',
+        bannerGallery: 'Browse photo album',
+        bannerWishes: 'Send wishes & RSVP',
+        bannerGift: 'Open gift box',
+        bannerPhotobooth: 'Try Photo Booth',
+        shortCouple: 'Couple',
+        shortEvents: 'Events',
+        shortGallery: 'Gallery',
+        shortWishes: 'Wishes',
+        shortGift: 'Gifts',
+        shortPhotobooth: 'Photo',
         greetingFrom: 'FROM',
         greetingDefaultLine: 'Listen to a warm greeting from both of us...',
         greetingPlay: 'Play greeting',
@@ -580,8 +606,9 @@ Alpine.data('kampungBahagiaQuest', (initialLocale = 'id', options = {}) => ({
     musicStateHandler: null,
     keyHandler: null,
     lastFocusedEl: null,
-    useCanvas: false,
+    useCanvas: true,
     canvasReady: false,
+    reducedMotion: false,
     questEngine: null,
     questControls: null,
     nearbyLandmark: null,
@@ -641,7 +668,10 @@ Alpine.data('kampungBahagiaQuest', (initialLocale = 'id', options = {}) => ({
 
         const prefersReduced =
             typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.useCanvas = !prefersReduced;
+        this.reducedMotion = prefersReduced;
+        // Keep playable canvas, joystick, and WASD active even when OS reduced-motion is enabled;
+        // reducedMotion only tones down decorative ambient motion and camera easing.
+        this.useCanvas = true;
 
         this.keyHandler = (event) => {
             if (event.key === 'Escape' && this.sapaOpen) {
@@ -698,6 +728,14 @@ Alpine.data('kampungBahagiaQuest', (initialLocale = 'id', options = {}) => ({
             const engine = await createQuestEngine(canvas, {
                 avatar: this.avatar,
                 paused: Boolean(this.activeModal),
+                reducedMotion: this.reducedMotion,
+                onCameraChange: ({ x, y, scale, worldWidth, worldHeight }) => {
+                    const layer = this.$refs ? this.$refs.landmarkLayer : null;
+                    if (!layer) return;
+                    layer.style.width = `${worldWidth * scale}px`;
+                    layer.style.height = `${worldHeight * scale}px`;
+                    layer.style.transform = `translate3d(${-Math.round(x * scale)}px, ${-Math.round(y * scale)}px, 0)`;
+                },
                 onNearestLandmarkChange: (lm) => {
                     this.nearbyLandmark = lm || null;
                 },
@@ -745,6 +783,42 @@ Alpine.data('kampungBahagiaQuest', (initialLocale = 'id', options = {}) => ({
     actionPromptLabel() {
         if (!this.nearbyLandmark) return '';
         return `${this.t('actionOpenPrefix')} ${this.t(this.nearbyLandmark.labelKey)}`;
+    },
+    actionBannerText() {
+        if (!this.nearbyLandmark) return '';
+        const map = {
+            couple: 'bannerCouple',
+            events: 'bannerEvents',
+            gallery: 'bannerGallery',
+            wishes: 'bannerWishes',
+            gift: 'bannerGift',
+            photobooth: 'bannerPhotobooth',
+        };
+        return this.t(map[this.nearbyLandmark.id] || 'bannerCouple');
+    },
+    actionBannerShortLabel() {
+        if (!this.nearbyLandmark) return '';
+        const map = {
+            couple: 'shortCouple',
+            events: 'shortEvents',
+            gallery: 'shortGallery',
+            wishes: 'shortWishes',
+            gift: 'shortGift',
+            photobooth: 'shortPhotobooth',
+        };
+        return this.t(map[this.nearbyLandmark.id] || 'shortCouple');
+    },
+    actionBannerIcon() {
+        if (!this.nearbyLandmark) return '/images/templates/kampung-bahagia-quest/icons/mempelai.svg';
+        const iconMap = {
+            couple: 'mempelai.svg',
+            events: 'acara.svg',
+            gallery: 'galeri.svg',
+            wishes: 'ucapan.svg',
+            gift: 'hadiah.svg',
+            photobooth: 'photobooth.svg',
+        };
+        return `/images/templates/kampung-bahagia-quest/icons/${iconMap[this.nearbyLandmark.id] || 'mempelai.svg'}`;
     },
     activeModalEl() {
         if (!this.activeModal) return null;

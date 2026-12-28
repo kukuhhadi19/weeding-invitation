@@ -70,7 +70,7 @@ pub async fn greetings_store(Params(slug): Params<String>, request: Request) -> 
         website: form.website,
     };
 
-    match quest::submit_greeting(&invitation, &input, client_ip).await? {
+    match quest::submit_greeting(&invitation, &input, Some(client_ip)).await? {
         Err(too_many) => {
             let retry_after = too_many.retry_after().as_secs().max(1);
             let msg = format!("Tunggu {retry_after} detik sebelum mengirim sapaan berikutnya.");

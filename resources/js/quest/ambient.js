@@ -166,15 +166,18 @@ export function createAmbientLife(spawnX, spawnY) {
                 recordTrail(player.x, player.y);
             }
         },
-        renderBack(ctx, elapsed) {
-            drawRipples(ctx, elapsed);
-            drawNpc(ctx, elapsed);
+        renderBack(ctx, elapsed, reducedMotion = false) {
+            if (!reducedMotion) {
+                drawRipples(ctx, elapsed);
+            }
+            drawNpc(ctx, reducedMotion ? 0 : elapsed);
             const ducks = getDuckPositions();
             for (let i = ducks.length - 1; i >= 0; i -= 1) {
-                drawDuckling(ctx, ducks[i], elapsed, i);
+                drawDuckling(ctx, ducks[i], reducedMotion ? 0 : elapsed, i);
             }
         },
-        renderFront(ctx, elapsed) {
+        renderFront(ctx, elapsed, reducedMotion = false) {
+            if (reducedMotion) return;
             drawFireflies(ctx, elapsed);
             drawButterflies(ctx, elapsed);
         },

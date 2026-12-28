@@ -11,21 +11,21 @@
     "sprites": {
         "pria": {
             "src": "/images/templates/kampung-bahagia-quest/pria-sprite.png",
-            "frameWidth": 32,
-            "frameHeight": 32,
+            "frameWidth": 64,
+            "frameHeight": 64,
             "cols": 4,
             "rows": 4,
             "rowOrder": ["down", "left", "right", "up"],
-            "scale": 1.65
+            "scale": 0.96
         },
         "wanita": {
             "src": "/images/templates/kampung-bahagia-quest/wanita-sprite.png",
-            "frameWidth": 32,
-            "frameHeight": 32,
+            "frameWidth": 64,
+            "frameHeight": 64,
             "cols": 4,
             "rows": 4,
             "rowOrder": ["down", "left", "right", "up"],
-            "scale": 1.65
+            "scale": 0.96
         }
     },
     "spawn": { "x": 240, "y": 500, "facing": "down" },
