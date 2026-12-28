@@ -41,6 +41,13 @@ pub async fn categories() -> laravel::Result<()> {
             "landmark",
             5,
         ),
+        (
+            "Interaktif",
+            "interaktif",
+            "Tema undangan interaktif bergaya permainan desa Nusantara 16-bit dengan eksplorasi landmark.",
+            "gamepad-2",
+            6,
+        ),
     ];
 
     for (name, slug, description, icon, sort_order) in items {

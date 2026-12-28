@@ -93,6 +93,26 @@ pub async fn templates() -> laravel::Result<()> {
                 section_divider: "curve".to_owned(),
             },
         ),
+        (
+            "Kampung Bahagia Quest",
+            "kampung-bahagia-quest",
+            "interaktif",
+            "invitation-templates.kampung-bahagia-quest",
+            true,
+            "/images/templates/kampung-bahagia-quest.jpg",
+            ThemeConfig {
+                primary_color: "#213F35".to_owned(),
+                secondary_color: "#FBF7E9".to_owned(),
+                accent_color: "#E1C27A".to_owned(),
+                font_heading: "VT323".to_owned(),
+                font_body: "Plus Jakarta Sans".to_owned(),
+                background_pattern: "pixel-village".to_owned(),
+                button_style: "square".to_owned(),
+                button_color: "#E1C27A".to_owned(),
+                button_text_color: "#173B32".to_owned(),
+                section_divider: "rpg-parchment".to_owned(),
+            },
+        ),
     ];
 
     for (name, slug, category_slug, blade_path, is_premium, thumbnail_path, theme_config) in specs {

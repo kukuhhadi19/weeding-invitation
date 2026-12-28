@@ -11,6 +11,8 @@ pub const FONT_HEADINGS: &[&str] = &[
     "Lora",
     "Merriweather",
     "Lexend Deca",
+    "VT323",
+    "Silkscreen",
 ];
 
 pub const FONT_BODIES: &[&str] = &["Lexend Deca", "Plus Jakarta Sans", "Lato", "Inter"];
@@ -27,6 +29,7 @@ pub const BACKGROUND_PATTERNS: &[(&str, &str)] = &[
     ("batik-01", "Ornamen Nusantara"),
     ("minimal-dots", "Titik Geometris"),
     ("botanical-01", "Daun Botanical"),
+    ("pixel-village", "Desa Pixel 16-bit"),
 ];
 
 pub const SECTION_DIVIDERS: &[(&str, &str)] = &[
@@ -34,6 +37,7 @@ pub const SECTION_DIVIDERS: &[(&str, &str)] = &[
     ("wave", "Gelombang Halus"),
     ("curve", "Kurva Elegan"),
     ("arch", "Bingkai Lengkung"),
+    ("rpg-parchment", "Bingkai Parchment RPG"),
 ];
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -63,6 +67,11 @@ pub const LAYOUTS: &[LayoutInfo] = &[
         key: "invitation-templates.rustic-garden",
         label: "Rustic Botanical Outdoor",
         description: "Layout natural bernuansa taman outdoor yang hangat dan lapang.",
+    },
+    LayoutInfo {
+        key: "invitation-templates.kampung-bahagia-quest",
+        label: "Kampung Bahagia Quest",
+        description: "Layout interaktif bergaya desa Nusantara 16-bit dengan peta landmark dan modal RPG.",
     },
 ];
 
@@ -248,7 +257,12 @@ pub fn button_border_radius(config: &ThemeConfig) -> &'static str {
 pub fn css_variables_declaration(config: &ThemeConfig) -> String {
     let resolved = resolve_for_render(config);
     let radius = button_border_radius(&resolved);
-    let font_heading = format!("'{}', Georgia, serif", resolved.font_heading);
+    let heading_fallback = if matches!(resolved.font_heading.as_str(), "VT323" | "Silkscreen") {
+        "monospace"
+    } else {
+        "Georgia, serif"
+    };
+    let font_heading = format!("'{}', {heading_fallback}", resolved.font_heading);
     let font_body = format!("'{}', sans-serif", resolved.font_body);
 
     [
@@ -286,6 +300,9 @@ pub fn pattern_css(config: &ThemeConfig) -> String {
         ),
         "botanical-01" => format!(
             "background-image: radial-gradient(ellipse at top right, {accent}26, transparent 55%), radial-gradient(ellipse at bottom left, {accent}1C, transparent 55%);"
+        ),
+        "pixel-village" => format!(
+            "background-image: linear-gradient(90deg, {accent}1A 1px, transparent 1px), linear-gradient(180deg, {accent}1A 1px, transparent 1px); background-size: 16px 16px;"
         ),
         _ => String::new(),
     }
@@ -594,7 +611,12 @@ fn build_google_fonts_url(fonts: &[&str]) -> String {
         }
         seen.push(trimmed);
         let encoded = trimmed.replace(' ', "+");
-        parts.push(format!("family={encoded}:ital,wght@0,400;0,600;0,700;1,400"));
+        let spec = match trimmed {
+            "VT323" => format!("family={encoded}"),
+            "Silkscreen" => format!("family={encoded}:wght@400;700"),
+            _ => format!("family={encoded}:ital,wght@0,400;0,600;0,700;1,400"),
+        };
+        parts.push(spec);
     }
 
     format!("https://fonts.googleapis.com/css2?{}&display=swap", parts.join("&"))

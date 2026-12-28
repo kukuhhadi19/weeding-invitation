@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title|default('Kampung Bahagia Quest — Undangan') }}</title>
+    {% include "invitation-templates.partials.theme-head" %}
+</head>
+<body class="inv-body min-h-screen flex items-center justify-center p-4" style="background-color: #173B32;">
+    <main class="w-full max-w-[480px] rounded-3xl overflow-hidden border-2 border-[#3B261C] shadow-2xl" style="background-color: var(--inv-secondary);">
+        <img
+            src="/images/templates/kampung-bahagia-quest/village-map.jpg"
+            alt="Kampung Bahagia Quest"
+            class="w-full h-56 object-cover"
+            style="image-rendering: pixelated;"
+        >
+        <div class="p-6 text-center space-y-3">
+            <p class="text-[11px] uppercase tracking-[0.2em] font-bold text-[#A03C5B]">Kampung Bahagia Quest</p>
+            <h1 class="inv-heading text-4xl leading-none" style="color: var(--inv-primary);">
+                {{ data.bride_name }} &amp; {{ data.groom_name }}
+            </h1>
+            <p class="text-xs text-[#6A7686]">{{ data.primary_event_date }} &bull; {{ data.guest_name }}</p>
+            <p class="text-xs text-[#213F35]/80">Pratinjau awal tema interaktif (shell penuh &amp; cover screen dilanjutkan pada Issue #27).</p>
+        </div>
+    </main>
+</body>
+</html>
