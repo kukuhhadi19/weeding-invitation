@@ -1,0 +1,108 @@
+{
+    "version": 1,
+    "name": "Kampung Bahagia Quest",
+    "tileSize": 16,
+    "cols": 30,
+    "rows": 53,
+    "worldWidth": 480,
+    "worldHeight": 853,
+    "background": "/images/templates/kampung-bahagia-quest/village-map.jpg",
+    "tileset": "/images/templates/kampung-bahagia-quest/tileset.png",
+    "sprites": {
+        "pria": {
+            "src": "/images/templates/kampung-bahagia-quest/pria-sprite.png",
+            "frameWidth": 32,
+            "frameHeight": 32,
+            "cols": 4,
+            "rows": 4,
+            "rowOrder": ["down", "left", "right", "up"],
+            "scale": 1.65
+        },
+        "wanita": {
+            "src": "/images/templates/kampung-bahagia-quest/wanita-sprite.png",
+            "frameWidth": 32,
+            "frameHeight": 32,
+            "cols": 4,
+            "rows": 4,
+            "rowOrder": ["down", "left", "right", "up"],
+            "scale": 1.65
+        }
+    },
+    "spawn": { "x": 240, "y": 500, "facing": "down" },
+    "playerHitbox": { "offsetX": -9, "offsetY": -6, "width": 18, "height": 12 },
+    "collisions": [
+        { "id": "horizon", "x": 0, "y": 0, "w": 480, "h": 175 },
+        { "id": "leuit", "x": 18, "y": 175, "w": 126, "h": 120 },
+        { "id": "rumah-panggung", "x": 212, "y": 175, "w": 242, "h": 135 },
+        { "id": "paddy-left", "x": 0, "y": 295, "w": 100, "h": 115 },
+        { "id": "paddy-right", "x": 350, "y": 290, "w": 130, "h": 125 },
+        { "id": "janur-pillar-left", "x": 168, "y": 392, "w": 22, "h": 28 },
+        { "id": "janur-pillar-right", "x": 294, "y": 392, "w": 22, "h": 28 },
+        { "id": "angklung-stage", "x": 16, "y": 412, "w": 168, "h": 135 },
+        { "id": "fountain", "x": 10, "y": 546, "w": 84, "h": 68 },
+        { "id": "gift-table", "x": 310, "y": 418, "w": 152, "h": 98 },
+        { "id": "fence-left", "x": 0, "y": 614, "w": 118, "h": 42 },
+        { "id": "fence-right", "x": 298, "y": 524, "w": 182, "h": 54 },
+        { "id": "stream-left", "x": 0, "y": 656, "w": 146, "h": 72 },
+        { "id": "stream-right", "x": 280, "y": 578, "w": 200, "h": 74 },
+        { "id": "notice-board", "x": 28, "y": 728, "w": 120, "h": 80 },
+        { "id": "saung-foto", "x": 296, "y": 652, "w": 156, "h": 126 }
+    ],
+    "landmarks": [
+        {
+            "id": "couple",
+            "labelKey": "navCouple",
+            "x": 316,
+            "y": 230,
+            "interactX": 258,
+            "interactY": 328,
+            "radius": 62
+        },
+        {
+            "id": "gallery",
+            "labelKey": "navGallery",
+            "x": 106,
+            "y": 264,
+            "interactX": 148,
+            "interactY": 318,
+            "radius": 58
+        },
+        {
+            "id": "wishes",
+            "labelKey": "navWishes",
+            "x": 120,
+            "y": 452,
+            "interactX": 196,
+            "interactY": 488,
+            "radius": 58
+        },
+        { "id": "gift", "labelKey": "navGift", "x": 374, "y": 460, "interactX": 294, "interactY": 472, "radius": 58 },
+        {
+            "id": "events",
+            "labelKey": "navEvents",
+            "x": 110,
+            "y": 674,
+            "interactX": 176,
+            "interactY": 720,
+            "radius": 60
+        },
+        {
+            "id": "photobooth",
+            "labelKey": "navPhotobooth",
+            "x": 365,
+            "y": 640,
+            "interactX": 280,
+            "interactY": 706,
+            "radius": 60
+        }
+    ],
+    "decorations": [
+        { "tile": 0, "x": 196, "y": 356 },
+        { "tile": 1, "x": 274, "y": 546 },
+        { "tile": 0, "x": 158, "y": 580 },
+        { "tile": 2, "x": 112, "y": 688 },
+        { "tile": 2, "x": 342, "y": 612 },
+        { "tile": 3, "x": 184, "y": 372 },
+        { "tile": 3, "x": 322, "y": 372 }
+    ]
+}

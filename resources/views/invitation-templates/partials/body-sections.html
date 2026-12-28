@@ -136,4 +136,6 @@
     </footer>
 </div>
 
-{% include "invitation-templates.partials.music-player" %}
+{% if not skip_music_player %}
+    {% include "invitation-templates.partials.music-player" %}
+{% endif %}

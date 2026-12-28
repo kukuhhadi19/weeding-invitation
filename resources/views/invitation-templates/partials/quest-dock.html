@@ -1,0 +1,73 @@
+<!-- Bottom Floating Quick-Navigation Dock (6 Tabs, horizontal snap scroll on 375px/390px) -->
+<nav
+    aria-label="Navigasi Undangan Kampung Bahagia"
+    class="absolute bottom-2.5 inset-x-2.5 z-30"
+>
+    <div class="kbq-rpg-card rounded-2xl p-1.5 flex items-stretch gap-1 overflow-x-auto snap-x snap-mandatory scrollbar-hide">
+        <button
+            type="button"
+            @click="openLandmark('couple')"
+            :aria-current="activeModal === 'couple' ? 'true' : null"
+            :class="activeModal === 'couple' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[68px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/mempelai.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockCouple')">MEMPELAI</span>
+        </button>
+
+        <button
+            type="button"
+            @click="openLandmark('events')"
+            :aria-current="activeModal === 'events' ? 'true' : null"
+            :class="activeModal === 'events' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[64px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/acara.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockEvents')">ACARA</span>
+        </button>
+
+        <button
+            type="button"
+            @click="openLandmark('gallery')"
+            :aria-current="activeModal === 'gallery' ? 'true' : null"
+            :class="activeModal === 'gallery' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[64px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/galeri.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockGallery')">GALERI</span>
+        </button>
+
+        <button
+            type="button"
+            @click="openLandmark('wishes')"
+            :aria-current="activeModal === 'wishes' ? 'true' : null"
+            :class="activeModal === 'wishes' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[74px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/ucapan.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockWishes')">UCAPAN</span>
+        </button>
+
+        <button
+            type="button"
+            @click="openLandmark('gift')"
+            :aria-current="activeModal === 'gift' ? 'true' : null"
+            :class="activeModal === 'gift' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[64px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/hadiah.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockGift')">HADIAH</span>
+        </button>
+
+        <button
+            type="button"
+            @click="openLandmark('photobooth')"
+            :aria-current="activeModal === 'photobooth' ? 'true' : null"
+            :class="activeModal === 'photobooth' ? 'bg-[#F5E5B8] border-[#3B261C]' : 'bg-white/75 border-transparent hover:bg-[#F5E5B8]/60'"
+            class="snap-start shrink-0 min-w-[78px] flex-1 rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+            <img src="/images/templates/kampung-bahagia-quest/icons/photobooth.svg" alt="" class="kbq-pixel size-5" aria-hidden="true">
+            <span class="inv-heading text-[12px] leading-none uppercase tracking-wide text-[#213F35] whitespace-nowrap" x-text="t('dockPhotobooth')">PHOTOBOOTH</span>
+        </button>
+    </div>
+</nav>

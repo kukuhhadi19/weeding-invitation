@@ -4,6 +4,7 @@ pub mod auth;
 pub mod dashboard;
 pub mod invitations;
 pub mod profile;
+pub mod quest;
 pub mod subscription;
 pub mod templates;
 pub mod transactions;

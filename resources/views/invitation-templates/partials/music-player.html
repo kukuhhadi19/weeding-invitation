@@ -24,6 +24,7 @@
             type="button"
             @click="toggle()"
             :aria-pressed="playing ? 'true' : 'false'"
+            {% if hide_music_fab %}hidden aria-hidden="true"{% endif %}
             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl cursor-pointer transition-transform hover:scale-105 border border-white/25"
             style="background-color: var(--inv-btn-bg); color: var(--inv-btn-text);"
         >

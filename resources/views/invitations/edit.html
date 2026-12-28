@@ -166,6 +166,59 @@
                         <span x-text="saving ? 'Menyimpan...' : 'Simpan Data Mempelai'"></span>
                     </button>
                 </div>
+
+                {% if is_quest_template %}
+                    <div class="rounded-2xl border border-[#D6AE80] bg-[#FBF7E9] p-4 space-y-4 mt-2">
+                        <div class="space-y-0.5">
+                            <p class="text-xs font-bold text-[#213F35]">Voice Greeting Intro (Kampung Bahagia Quest)</p>
+                            <p class="text-[11px] text-[#6A7686]">Opsional. Jika diunggah, tamu mendengar salam suara + teks karaoke setelah menekan Masuk Kampung (maks. 5 MB, MP3/M4A/WAV/OGG).</p>
+                        </div>
+
+                        <div class="space-y-2">
+                            <template x-if="questGreetingUrl">
+                                <div class="space-y-2 rounded-xl bg-white border border-[#D6AE80]/80 p-3">
+                                    <audio controls :src="questGreetingUrl" class="w-full h-9"></audio>
+                                    <div class="flex justify-end">
+                                        <button type="button" @click="deleteQuestGreeting()" :disabled="questSaving" class="px-3 py-1.5 rounded-lg bg-[#ED6B60]/15 text-[#C0392B] text-[11px] font-bold cursor-pointer">Hapus Audio Sambutan</button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="file" x-ref="questGreetingFile" accept=".mp3,.m4a,.wav,.ogg,audio/*" class="text-xs text-[#213F35]">
+                                <button type="button" @click="uploadQuestGreeting()" :disabled="questSaving" class="px-3.5 py-2 rounded-xl bg-[#213F35] hover:bg-[#173B32] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">
+                                    <span x-text="questSaving ? 'Mengunggah...' : 'Unggah Audio'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-[#D6AE80]/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-[#213F35]">Baris Teks Karaoke (ms)</p>
+                                <button type="button" @click="addGreetingLine()" class="px-2.5 py-1 rounded-lg bg-white border border-[#D6AE80] text-[11px] font-bold text-[#213F35] cursor-pointer">+ Tambah Baris</button>
+                            </div>
+
+                            <template x-if="questGreetingScript.length === 0">
+                                <p class="text-[11px] text-[#6A7686]">Belum ada baris teks karaoke. Tambahkan minimal 1 baris agar lirik tampil tersinkron.</p>
+                            </template>
+
+                            <template x-for="(line, idx) in questGreetingScript" :key="idx">
+                                <div class="grid grid-cols-[80px_80px_minmax(0,1fr)_auto] gap-2 items-center">
+                                    <input type="number" min="0" x-model.number="line.start_ms" placeholder="Mulai" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs">
+                                    <input type="number" min="1" x-model.number="line.end_ms" placeholder="Selesai" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs">
+                                    <input type="text" maxlength="200" x-model="line.text" placeholder="Teks sambutan..." class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+                                    <button type="button" @click="removeGreetingLine(idx)" class="px-2 py-1.5 rounded-lg bg-[#ED6B60]/10 text-[#C0392B] text-xs font-bold cursor-pointer">&times;</button>
+                                </div>
+                            </template>
+
+                            <div class="flex justify-end pt-1">
+                                <button type="button" @click="saveQuestGreetingScript()" :disabled="questSaving" class="px-4 py-2 rounded-xl bg-[#E1C27A] border border-[#8D6A31] text-[#173B32] text-xs font-bold cursor-pointer">
+                                    Simpan Teks Karaoke
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
             </div>
 
             <!-- TAB 2: EVENTS & GOOGLE MAPS -->
@@ -604,6 +657,9 @@ document.addEventListener('alpine:init', () => {
         wishFilter: 'all',
         wishSaving: false,
         wishState: {{ wishes_moderation|js }},
+        questSaving: false,
+        questGreetingUrl: {{ (quest_greeting_audio_url|default(''))|js }},
+        questGreetingScript: {{ (quest_greeting_script|default([]))|js }},
         get filteredWishes() {
             const items = Array.isArray(this.wishState.items) ? this.wishState.items : [];
             if (this.wishFilter === 'visible') return items.filter(i => i.is_visible);
@@ -819,6 +875,63 @@ document.addEventListener('alpine:init', () => {
             if (!res.ok) { this.applyErrors(data); return; }
             if (data.state) this.wishState = data.state;
             this.feedbackMsg = data.message || 'Ucapan tamu berhasil dihapus.';
+            this.refreshPreview();
+        },
+        addGreetingLine() {
+            const last = this.questGreetingScript[this.questGreetingScript.length - 1];
+            const start = last ? Number(last.end_ms || 0) : 0;
+            this.questGreetingScript.push({ start_ms: start, end_ms: start + 4000, text: '' });
+        },
+        removeGreetingLine(idx) {
+            this.questGreetingScript.splice(idx, 1);
+        },
+        async uploadQuestGreeting() {
+            const input = this.$refs.questGreetingFile;
+            if (!input || !input.files.length || this.questSaving) return;
+            this.errorList = [];
+            this.questSaving = true;
+            const fd = new FormData();
+            fd.append('audio', input.files[0]);
+            const res = await fetch('{{ url("/invitations/" ~ invitation.id ~ "/quest/greeting-audio") }}', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() },
+                body: fd
+            });
+            const data = await res.json().catch(() => ({}));
+            this.questSaving = false;
+            if (!res.ok) { this.applyErrors(data); return; }
+            this.questGreetingUrl = data.audio_url || '';
+            input.value = '';
+            this.feedbackMsg = data.message || 'Audio sambutan berhasil diunggah.';
+            this.refreshPreview();
+        },
+        async deleteQuestGreeting() {
+            if (!confirm('Hapus audio sambutan suara?') || this.questSaving) return;
+            this.questSaving = true;
+            const res = await fetch('{{ url("/invitations/" ~ invitation.id ~ "/quest/greeting-audio") }}', {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() }
+            });
+            const data = await res.json().catch(() => ({}));
+            this.questSaving = false;
+            if (!res.ok) { this.applyErrors(data); return; }
+            this.questGreetingUrl = '';
+            this.feedbackMsg = data.message || 'Audio sambutan dihapus.';
+            this.refreshPreview();
+        },
+        async saveQuestGreetingScript() {
+            if (this.questSaving) return;
+            this.errorList = [];
+            this.questSaving = true;
+            const { ok, data } = await this.postJson(
+                '{{ url("/invitations/" ~ invitation.id ~ "/quest/greeting-script") }}',
+                'PATCH',
+                { lines: this.questGreetingScript }
+            );
+            this.questSaving = false;
+            if (!ok) { this.applyErrors(data); return; }
+            if (Array.isArray(data.lines)) this.questGreetingScript = data.lines;
+            this.feedbackMsg = data.message || 'Teks karaoke sambutan berhasil disimpan.';
             this.refreshPreview();
         }
     }));

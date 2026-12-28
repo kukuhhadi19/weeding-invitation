@@ -1,0 +1,322 @@
+<!-- ==================== RPG PARCHMENT MODALS (5 core sections + Photobooth notice) ==================== -->
+<!-- Note: Ucapan & RSVP uses the single shared wishes container in kampung-bahagia-quest.html (zero duplicate IDs/timers) -->
+
+<!-- 1. Modal: Mempelai (Pasangan Bahagia) -->
+<div
+    x-show="stage === 'world' && activeModal === 'couple'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    @click.self="closeModal()"
+    data-quest-modal="couple"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="kbq-modal-title-couple"
+    class="absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+>
+    <div class="kbq-rpg-card w-full max-h-[82dvh] rounded-2xl overflow-hidden flex flex-col">
+        <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+            <div class="flex items-center gap-2 min-w-0">
+                <img src="/images/templates/kampung-bahagia-quest/icons/mempelai.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                <h2 id="kbq-modal-title-couple" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('modalCoupleTitle')">Pasangan Bahagia</h2>
+            </div>
+            <button
+                type="button"
+                data-quest-modal-close
+                @click="closeModal()"
+                class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+            >ESC</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Bride Card -->
+                <article class="rounded-2xl bg-white border-2 border-[#D6AE80] p-3.5 text-center space-y-2 shadow-xs">
+                    <div class="mx-auto size-20 rounded-xl bg-[#FBF7E9] border-2 border-[#E1C27A] p-1 flex items-center justify-center">
+                        <img src="/images/templates/kampung-bahagia-quest/avatar-wanita.png" alt="" class="kbq-pixel size-16 object-contain" aria-hidden="true">
+                    </div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#F5E5B8] border border-[#D6AE80] text-[10px] font-bold uppercase tracking-wider text-[#213F35]" x-text="t('brideLabel')">Mempelai Wanita</span>
+                    <h3 class="inv-heading text-2xl leading-none text-[#213F35]">{{ data.bride_name }}</h3>
+                    {% if data.bride_parents %}
+                        <div class="rounded-xl bg-[#FAF0D0] border border-[#E1C27A]/80 px-2.5 py-2 text-[11px] text-[#3B261C] space-y-0.5">
+                            <p class="text-[9px] font-bold uppercase tracking-widest text-[#A03C5B]" x-text="t('daughterOf')">Putri Dari</p>
+                            <p class="leading-snug">{{ data.bride_parents }}</p>
+                        </div>
+                    {% endif %}
+                </article>
+
+                <!-- Groom Card -->
+                <article class="rounded-2xl bg-white border-2 border-[#D6AE80] p-3.5 text-center space-y-2 shadow-xs">
+                    <div class="mx-auto size-20 rounded-xl bg-[#FBF7E9] border-2 border-[#E1C27A] p-1 flex items-center justify-center">
+                        <img src="/images/templates/kampung-bahagia-quest/avatar-pria.png" alt="" class="kbq-pixel size-16 object-contain" aria-hidden="true">
+                    </div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#F5E5B8] border border-[#D6AE80] text-[10px] font-bold uppercase tracking-wider text-[#213F35]" x-text="t('groomLabel')">Mempelai Pria</span>
+                    <h3 class="inv-heading text-2xl leading-none text-[#213F35]">{{ data.groom_name }}</h3>
+                    {% if data.groom_parents %}
+                        <div class="rounded-xl bg-[#FAF0D0] border border-[#E1C27A]/80 px-2.5 py-2 text-[11px] text-[#3B261C] space-y-0.5">
+                            <p class="text-[9px] font-bold uppercase tracking-widest text-[#A03C5B]" x-text="t('sonOf')">Putra Dari</p>
+                            <p class="leading-snug">{{ data.groom_parents }}</p>
+                        </div>
+                    {% endif %}
+                </article>
+            </div>
+
+            <!-- Quote Card -->
+            {% if data.quote %}
+                <div class="rounded-2xl bg-white border border-[#D6AE80] p-4 text-center space-y-2">
+                    <p class="inv-heading text-3xl leading-none text-[#E1C27A]" aria-hidden="true">&ldquo;</p>
+                    <p class="text-xs leading-relaxed text-[#213F35]/90 italic">{{ data.quote }}</p>
+                    <div class="flex items-center justify-center gap-2 pt-1" aria-hidden="true">
+                        <span class="h-px w-10 bg-[#D6AE80]"></span>
+                        <span class="size-2 rotate-45 bg-[#A03C5B]"></span>
+                        <span class="h-px w-10 bg-[#D6AE80]"></span>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Compact Love Story Timeline -->
+            {% if data.love_story|length > 0 %}
+                <div class="space-y-2.5 pt-1">
+                    <h3 class="inv-heading text-xl text-center text-[#213F35]" x-text="t('loveStoryTitle')">Kisah Cinta</h3>
+                    <div class="relative pl-4 space-y-2.5 border-l-2 border-[#D6AE80]">
+                        {% for story in data.love_story %}
+                            <div class="relative rounded-xl bg-white border border-[#D6AE80]/80 p-3 space-y-0.5">
+                                <span class="size-2.5 rounded-full bg-[#A03C5B] ring-2 ring-[#FBF7E9] absolute -left-[22px] top-4" aria-hidden="true"></span>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-[#A03C5B]">{{ story.date_label|default(story.year) }}</p>
+                                <p class="text-xs font-bold text-[#213F35]">{{ story.title }}</p>
+                                <p class="text-[11px] text-[#213F35]/80 leading-relaxed">{{ story.story }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 2. Modal: Acara (Kapan & di Mana) -->
+<div
+    x-show="stage === 'world' && activeModal === 'events'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    @click.self="closeModal()"
+    data-quest-modal="events"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="kbq-modal-title-events"
+    class="absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+>
+    <div class="kbq-rpg-card w-full max-h-[82dvh] rounded-2xl overflow-hidden flex flex-col">
+        <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+            <div class="flex items-center gap-2 min-w-0">
+                <img src="/images/templates/kampung-bahagia-quest/icons/acara.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                <h2 id="kbq-modal-title-events" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('modalEventsTitle')">Kapan &amp; di Mana</h2>
+            </div>
+            <button
+                type="button"
+                data-quest-modal-close
+                @click="closeModal()"
+                class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+            >ESC</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4">
+            {% include "invitation-templates.partials.countdown" %}
+
+            {% if data.events|length > 0 %}
+                <div class="space-y-3">
+                    {% for event in data.events %}
+                        <article class="rounded-2xl bg-white border-2 border-[#D6AE80] overflow-hidden shadow-xs">
+                            <div class="px-4 py-2.5 bg-[#F5E5B8]/80 border-b border-[#D6AE80] flex items-center justify-between gap-2">
+                                <h3 class="inv-heading text-xl leading-none text-[#213F35]">{{ event.title }}</h3>
+                                <span class="px-2 py-0.5 rounded-full bg-[#A03C5B] text-[#FBF7E9] text-[10px] font-bold uppercase tracking-wider">{{ event.type }}</span>
+                            </div>
+
+                            <div class="p-4 space-y-2.5 text-xs text-[#213F35]">
+                                <div class="flex items-start gap-2">
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FAF0D0] border border-[#E1C27A] text-[9px] font-bold uppercase text-[#A03C5B] shrink-0 w-16 text-center" x-text="t('labelDate')">Tanggal</span>
+                                    <span class="font-semibold">{{ event.date }}</span>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FAF0D0] border border-[#E1C27A] text-[9px] font-bold uppercase text-[#A03C5B] shrink-0 w-16 text-center" x-text="t('labelTime')">Waktu</span>
+                                    <span>{{ event.time }}</span>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FAF0D0] border border-[#E1C27A] text-[9px] font-bold uppercase text-[#A03C5B] shrink-0 w-16 text-center" x-text="t('labelAddress')">Alamat</span>
+                                    <div>
+                                        <p class="font-semibold">{{ event.venue }}</p>
+                                        {% if event.address %}<p class="text-[#213F35]/80 mt-0.5">{{ event.address }}</p>{% endif %}
+                                    </div>
+                                </div>
+
+                                {% if event.maps_embed_url %}
+                                    <div class="rounded-xl overflow-hidden border-2 border-[#E1C27A] mt-1">
+                                        <iframe
+                                            src="{{ event.maps_embed_url }}"
+                                            title="Peta Lokasi {{ event.title }}"
+                                            class="w-full h-40 border-0 block"
+                                            loading="lazy"
+                                            referrerpolicy="no-referrer-when-downgrade"
+                                        ></iframe>
+                                    </div>
+                                {% endif %}
+
+                                {% if event.maps_external_url %}
+                                    <a
+                                        href="{{ event.maps_external_url }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="kbq-btn-gold inv-heading w-full inline-flex items-center justify-center rounded-[8px] py-2 px-4 text-lg leading-none tracking-wide mt-1"
+                                        x-text="t('openMaps')"
+                                    >BUKA DI MAPS</a>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="rounded-xl bg-white border border-[#D6AE80] p-4 text-center text-xs text-[#213F35]/75" x-text="t('eventsEmpty')">Jadwal acara akan segera diumumkan.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 3. Modal: Galeri (Album Foto) -->
+<div
+    x-show="stage === 'world' && activeModal === 'gallery'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    @click.self="closeModal()"
+    data-quest-modal="gallery"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="kbq-modal-title-gallery"
+    class="absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+>
+    <div class="kbq-rpg-card w-full max-h-[82dvh] rounded-2xl overflow-hidden flex flex-col">
+        <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+            <div class="flex items-center gap-2 min-w-0">
+                <img src="/images/templates/kampung-bahagia-quest/icons/galeri.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                <h2 id="kbq-modal-title-gallery" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('modalGalleryTitle')">Album Foto</h2>
+            </div>
+            <button
+                type="button"
+                data-quest-modal-close
+                @click="closeModal()"
+                class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+            >ESC</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-3">
+            {% if data.gallery|length > 0 %}
+                <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#F5E5B8] border border-[#D6AE80] text-[10px] font-bold uppercase tracking-wider text-[#213F35]">{{ data.gallery|length }} FOTO</span>
+                </div>
+                {% include "invitation-templates.partials.gallery" %}
+            {% else %}
+                <div class="rounded-2xl bg-white border border-[#D6AE80] p-6 text-center space-y-2">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/galeri.svg" alt="" class="kbq-pixel size-10 mx-auto opacity-80" aria-hidden="true">
+                    <p class="text-xs text-[#213F35]/80" x-text="t('galleryEmpty')">Album foto prewedding belum diunggah. Momen terbaik akan tampil di sini.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 4. Modal: Hadiah (Kotak Hadiah) -->
+<div
+    x-show="stage === 'world' && activeModal === 'gift'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    @click.self="closeModal()"
+    data-quest-modal="gift"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="kbq-modal-title-gift"
+    class="absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+>
+    <div class="kbq-rpg-card w-full max-h-[82dvh] rounded-2xl overflow-hidden flex flex-col">
+        <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+            <div class="flex items-center gap-2 min-w-0">
+                <img src="/images/templates/kampung-bahagia-quest/icons/hadiah.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                <h2 id="kbq-modal-title-gift" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('modalGiftTitle')">Kotak Hadiah</h2>
+            </div>
+            <button
+                type="button"
+                data-quest-modal-close
+                @click="closeModal()"
+                class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+            >ESC</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-3">
+            {% if data.gift_info|length > 0 %}
+                {% include "invitation-templates.partials.digital-gift" %}
+            {% else %}
+                <div class="rounded-2xl bg-white border border-[#D6AE80] p-6 text-center space-y-2">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/hadiah.svg" alt="" class="kbq-pixel size-10 mx-auto opacity-80" aria-hidden="true">
+                    <p class="text-xs text-[#213F35]/80" x-text="t('giftEmpty')">Informasi amplop digital belum ditambahkan. Doa restu Anda adalah hadiah terindah.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 5. Modal: Saung Foto (Photobooth Q3 notice) -->
+<div
+    x-show="stage === 'world' && activeModal === 'photobooth'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    @click.self="closeModal()"
+    data-quest-modal="photobooth"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="kbq-modal-title-photobooth"
+    class="absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+>
+    <div class="kbq-rpg-card w-full rounded-2xl overflow-hidden flex flex-col">
+        <div class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+            <div class="flex items-center gap-2 min-w-0">
+                <img src="/images/templates/kampung-bahagia-quest/icons/photobooth.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                <h2 id="kbq-modal-title-photobooth" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('navPhotobooth')">PHOTOBOOTH</h2>
+            </div>
+            <button
+                type="button"
+                data-quest-modal-close
+                @click="closeModal()"
+                class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+            >ESC</button>
+        </div>
+
+        <div class="p-5 text-center space-y-2.5">
+            <img src="/images/templates/kampung-bahagia-quest/icons/photobooth.svg" alt="" class="kbq-pixel size-12 mx-auto" aria-hidden="true">
+            <p class="text-xs leading-relaxed text-[#213F35]" x-text="t('photoboothSoon')">
+                Saung Foto interaktif (Virtual Photobooth) sedang disiapkan pada fase Q3.
+            </p>
+        </div>
+    </div>
+</div>

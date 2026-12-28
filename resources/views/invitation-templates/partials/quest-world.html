@@ -1,0 +1,450 @@
+<!-- ==================== STAGE 2: INTERACTIVE VILLAGE MAP (Q1) ==================== -->
+<section
+    x-show="stage === 'world'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-300"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    class="relative flex-1 min-h-[100dvh] md:min-h-[820px] flex flex-col bg-[#173B32] overflow-hidden"
+>
+    <!-- Top Floating HUD Bar -->
+    <div class="absolute top-2.5 inset-x-2.5 z-30 flex items-start justify-between gap-2 pointer-events-none">
+        <div class="flex flex-col items-start gap-1.5 pointer-events-auto">
+            <div class="inline-flex items-center gap-1 rounded-full bg-[#173B32]/92 border border-[#E1C27A]/65 p-1 shadow-lg backdrop-blur-xs">
+                <button
+                    type="button"
+                    @click="backToCover()"
+                    :title="t('backCover')"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#FBF7E9] hover:bg-white/10 cursor-pointer transition-colors"
+                    x-text="'← ' + t('backCover')"
+                >&#8592; Sampul</button>
+
+                {% if music_enabled and music_url %}
+                    <button
+                        type="button"
+                        @click="toggleMusic()"
+                        :aria-pressed="musicPlaying ? 'true' : 'false'"
+                        :title="musicPlaying ? t('musicOn') : t('musicOff')"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#FBF7E9] hover:bg-white/10 cursor-pointer border-l border-white/15 transition-colors"
+                    >
+                        <span
+                            class="size-2 rounded-full transition-colors"
+                            :class="musicPlaying ? 'bg-[#5EEAD4] shadow-[0_0_6px_#5EEAD4]' : (musicPending ? 'bg-[#E1C27A] animate-pulse' : 'bg-white/45')"
+                            aria-hidden="true"
+                        ></span>
+                        <span x-text="musicPending ? '...' : t('musicLabel')">Musik</span>
+                    </button>
+                {% endif %}
+
+                <button
+                    type="button"
+                    @click="openSimpleMode()"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#E1C27A] hover:bg-white/10 cursor-pointer border-l border-white/15 transition-colors"
+                    x-text="t('simpleShort')"
+                >Gulir</button>
+
+                {% if is_public_view and invitation is defined %}
+                    <button
+                        type="button"
+                        data-quest-sapa-btn
+                        @click="toggleSapa()"
+                        :aria-expanded="sapaOpen ? 'true' : 'false'"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#FBF7E9] hover:bg-white/10 cursor-pointer border-l border-white/15 transition-colors"
+                    >
+                        <span aria-hidden="true">&#128075;</span>
+                        <span x-text="t('sapaBtn')">Sapa</span>
+                    </button>
+                {% endif %}
+            </div>
+
+            <!-- Quest Waypointer Chip (hides once Couple modal is opened) -->
+            <button
+                type="button"
+                x-show="!visitedCouple"
+                x-transition:leave="transition ease-in duration-200"
+                x-transition:leave-start="opacity-100 scale-100"
+                x-transition:leave-end="opacity-0 scale-95"
+                @click="openLandmark('couple')"
+                class="kbq-ambient-bob inline-flex items-center gap-1.5 rounded-full bg-[#FBF7E9] border-2 border-[#3B261C] px-3 py-1 shadow-md cursor-pointer hover:bg-[#F5E5B8] transition-colors"
+            >
+                <span class="text-[10px] text-[#A03C5B] leading-none" aria-hidden="true">&#9650;</span>
+                <img src="/images/templates/kampung-bahagia-quest/icons/mempelai.svg" alt="" class="kbq-pixel size-3.5" aria-hidden="true">
+                <span class="inv-heading text-sm leading-none tracking-wider text-[#213F35] uppercase" x-text="t('navCouple')">MEMPELAI</span>
+            </button>
+        </div>
+
+        <!-- Compact Language Switch Pill -->
+        <div class="pointer-events-auto inline-flex rounded-full bg-[#173B32]/92 border border-[#E1C27A]/65 p-0.5 text-[10px] font-bold shadow-lg">
+            <button
+                type="button"
+                @click="setLocale('id')"
+                :aria-pressed="locale === 'id' ? 'true' : 'false'"
+                :class="locale === 'id' ? 'bg-[#E1C27A] text-[#173B32]' : 'text-[#FBF7E9] hover:text-[#E1C27A]'"
+                class="px-2 py-1 rounded-full cursor-pointer transition-colors"
+            >ID</button>
+            <button
+                type="button"
+                @click="setLocale('en')"
+                :aria-pressed="locale === 'en' ? 'true' : 'false'"
+                :class="locale === 'en' ? 'bg-[#E1C27A] text-[#173B32]' : 'text-[#FBF7E9] hover:text-[#E1C27A]'"
+                class="px-2 py-1 rounded-full cursor-pointer transition-colors"
+            >EN</button>
+        </div>
+    </div>
+
+    <!-- Auto-Dismissing Welcome Toast -->
+    <div
+        x-show="toastOpen"
+        x-cloak
+        x-transition:enter="transition ease-out duration-250"
+        x-transition:enter-start="opacity-0 -translate-y-2"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100 translate-y-0"
+        x-transition:leave-end="opacity-0 -translate-y-2"
+        role="status"
+        class="absolute top-[94px] inset-x-3 z-20"
+    >
+        <div class="kbq-rpg-card rounded-2xl p-3 flex items-start gap-2.5">
+            <img
+                :src="avatarSrc()"
+                alt=""
+                class="kbq-pixel size-10 shrink-0 object-contain rounded-lg bg-white border border-[#D6AE80] p-0.5"
+                aria-hidden="true"
+            >
+            <div class="flex-1 min-w-0">
+                <p class="inv-heading text-lg leading-none text-[#213F35]" x-text="t('welcomeTitle')">Selamat Datang!</p>
+                <p class="text-[11px] leading-snug text-[#213F35]/85 mt-0.5" x-text="t('welcomeTip')">
+                    Ketuk bangunan adat di peta atau dock di bawah untuk membuka detail acara, galeri, ucapan, dan hadiah.
+                </p>
+            </div>
+            <button
+                type="button"
+                @click="dismissToast()"
+                :aria-label="t('close')"
+                class="size-6 shrink-0 rounded-md border border-[#3B261C]/35 bg-[#D6AE80]/40 hover:bg-[#D6AE80] text-[#3B261C] text-xs font-bold leading-none flex items-center justify-center cursor-pointer"
+            >&times;</button>
+        </div>
+    </div>
+
+    {% if is_public_view and invitation is defined %}
+        <!-- Live Floating Greeting Bubble (auto-hides after 5s) -->
+        <div
+            x-show="sapaToast && !sapaOpen && !activeModal"
+            x-cloak
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 -translate-y-2"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="absolute top-[52px] right-3 z-25 max-w-[260px] pointer-events-none"
+        >
+            <div class="rounded-2xl bg-[#FBF7E9]/96 border-2 border-[#3B261C] px-3 py-2 shadow-lg text-left">
+                <p class="text-[10px] font-bold text-[#A03C5B] truncate" x-text="sapaToast ? sapaToast.guest_name : ''"></p>
+                <p class="text-[11px] text-[#213F35] leading-snug break-words">
+                    <span x-show="sapaToast && sapaToast.emote_char" x-text="sapaToast ? sapaToast.emote_char + ' ' : ''"></span>
+                    <span x-text="sapaToast && sapaToast.message ? sapaToast.message : ''"></span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Compact Sapa Tamu RPG Popup -->
+        <div
+            x-show="sapaOpen"
+            x-cloak
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 -translate-y-2 scale-98"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0 -translate-y-1"
+            data-quest-sapa-popup
+            role="dialog"
+            aria-label="Sapa Tamu"
+            class="absolute top-[54px] inset-x-3 z-35"
+        >
+            <div class="kbq-rpg-card rounded-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-3.5 py-2 bg-[#D6AE80] border-b-2 border-[#3B261C]">
+                    <span class="inv-heading text-lg leading-none text-[#3B261C]" x-text="t('sapaTitle')">Sapa Tamu</span>
+                    <span class="text-[10px] font-mono font-bold text-[#3B261C]/80"><span x-text="sapaMessageCount">0</span>/120</span>
+                </div>
+
+                <form @submit.prevent="sendSapa()" class="p-3 space-y-2.5">
+                    <!-- Honeypot -->
+                    <div class="sr-only" aria-hidden="true">
+                        <input type="text" tabindex="-1" autocomplete="off" x-model="sapaWebsite">
+                    </div>
+
+                    <template x-if="sapaError">
+                        <p class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-[11px] font-medium text-rose-700" x-text="sapaError"></p>
+                    </template>
+                    <template x-if="sapaStatus">
+                        <p class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800" x-text="sapaStatus"></p>
+                    </template>
+
+                    <input
+                        type="text"
+                        maxlength="60"
+                        required
+                        x-model="sapaName"
+                        :placeholder="t('sapaNamePlaceholder')"
+                        class="w-full rounded-xl border border-[#3B261C]/35 bg-white px-3 py-1.5 text-xs text-[#213F35] focus:outline-none focus:border-[#A03C5B] focus:ring-1 focus:ring-[#A03C5B]"
+                    >
+
+                    <!-- 6 Quick Reactions -->
+                    <div class="space-y-1">
+                        <p class="text-[9px] font-bold uppercase tracking-[0.18em] text-[#A03C5B]" x-text="t('sapaQuickReactions')">REAKSI CEPAT</p>
+                        <div class="grid grid-cols-6 gap-1.5">
+                            <template x-for="em in sapaEmotes" :key="em.key">
+                                <button
+                                    type="button"
+                                    :data-sapa-emote="em.key"
+                                    @click="toggleSapaEmote(em.key)"
+                                    :aria-pressed="sapaEmote === em.key ? 'true' : 'false'"
+                                    :class="sapaEmote === em.key ? 'bg-[#F5E5B8] border-[#A03C5B] scale-105' : 'bg-white border-[#3B261C]/25 hover:bg-[#F5E5B8]/60'"
+                                    class="h-9 rounded-xl border-2 text-base flex items-center justify-center cursor-pointer transition-all"
+                                    x-text="em.icon"
+                                ></button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <input
+                        type="text"
+                        maxlength="120"
+                        x-model="sapaMessage"
+                        :placeholder="t('sapaMsgPlaceholder')"
+                        class="w-full rounded-xl border border-[#3B261C]/35 bg-white px-3 py-1.5 text-xs text-[#213F35] focus:outline-none focus:border-[#A03C5B] focus:ring-1 focus:ring-[#A03C5B]"
+                    >
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button
+                            type="button"
+                            @click="closeSapa()"
+                            class="px-3.5 py-1.5 rounded-lg bg-[#E1C27A]/55 border border-[#8D6A31] inv-heading text-base leading-none text-[#3B261C] cursor-pointer hover:bg-[#E1C27A]"
+                            x-text="t('sapaCancel')"
+                        >BATAL</button>
+                        <button
+                            type="submit"
+                            :disabled="sapaSending"
+                            class="px-4 py-1.5 rounded-lg bg-[#A03C5B] border border-[#6E233A] inv-heading text-base leading-none text-[#FBF7E9] shadow-[0_2px_0_#6E233A] cursor-pointer disabled:opacity-60"
+                            x-text="sapaSending ? '...' : t('sapaSend')"
+                        >KIRIM</button>
+                    </div>
+
+                    <!-- Mini Recent Feed -->
+                    <template x-if="sapaList.length > 0">
+                        <div class="border-t border-dashed border-[#D6AE80] pt-2 max-h-28 overflow-y-auto space-y-1.5">
+                            <template x-for="g in sapaList.slice(-5).reverse()" :key="g.id">
+                                <div class="text-[11px] leading-snug bg-white/80 rounded-lg px-2.5 py-1 border border-[#D6AE80]/60">
+                                    <span class="font-bold text-[#A03C5B]" x-text="g.guest_name"></span>
+                                    <span class="text-[#213F35]" x-show="g.emote_char" x-text="' ' + g.emote_char"></span>
+                                    <span class="text-[#213F35]/90" x-show="g.message" x-text="' ' + g.message"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Scroll-Safe Aspect-Locked Village Map Stage (landmarks stay aligned at 375px / 390px / 480px) -->
+    <div class="flex-1 w-full overflow-y-auto overflow-x-hidden scrollbar-hide flex items-start justify-center pb-24">
+        <div class="relative w-full aspect-[9/16] shrink-0 select-none">
+            <!-- Q2 Playable 2D Canvas Layer (auto-falls back to static Q1 map on reduced-motion / canvas failure) -->
+            <canvas
+                x-ref="questCanvas"
+                x-show="useCanvas && canvasReady"
+                x-cloak
+                data-quest-canvas
+                class="kbq-pixel absolute inset-0 w-full h-full block"
+                aria-label="Peta desa 2D interaktif Kampung Bahagia Quest"
+            ></canvas>
+
+            <!-- Q1 Static Clickable Village Map Fallback -->
+            <img
+                x-show="!(useCanvas && canvasReady)"
+                src="/images/templates/kampung-bahagia-quest/village-map.jpg"
+                alt="Peta desa interaktif Kampung Bahagia Quest"
+                class="kbq-pixel absolute inset-0 w-full h-full object-cover"
+                draggable="false"
+            >
+
+            <!-- Ambient CSS Layer (auto-paused when prefers-reduced-motion: reduce) -->
+            <div class="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+                <!-- Lantern glow spots around janur arch -->
+                <span class="kbq-ambient-glow absolute left-[38.5%] top-[43.5%] size-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDE68A]/50 blur-md"></span>
+                <span class="kbq-ambient-glow kbq-delay-1 absolute left-[67%] top-[43.5%] size-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDE68A]/50 blur-md"></span>
+                <!-- Pond ripple over lotus stream -->
+                <span class="kbq-ambient-ripple absolute left-[22%] top-[73%] size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/60"></span>
+                <span class="kbq-ambient-ripple kbq-delay-2 absolute left-[72%] top-[66%] size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/55"></span>
+                <!-- Drifting pixel butterfly -->
+                <svg class="kbq-ambient-flutter absolute left-[46%] top-[36%] size-5 text-[#E1C27A] drop-shadow" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor">
+                    <rect x="3" y="5" width="4" height="3"/>
+                    <rect x="4" y="8" width="3" height="2" fill="#A03C5B"/>
+                    <rect x="9" y="5" width="4" height="3"/>
+                    <rect x="9" y="8" width="3" height="2" fill="#A03C5B"/>
+                    <rect x="7" y="4" width="2" height="7" fill="#3B261C"/>
+                </svg>
+                <!-- Soft passing sky cloud glint -->
+                <span class="kbq-ambient-cloud absolute top-[7%] left-[8%] w-20 h-4 rounded-full bg-white/30 blur-[2px]"></span>
+            </div>
+
+            <!-- Landmark 1: Rumah Panggung (Mempelai) -->
+            <button
+                type="button"
+                @click="openLandmark('couple')"
+                data-landmark="couple"
+                class="kbq-hotspot absolute left-[66%] top-[27%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'couple' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/mempelai.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navCouple')">MEMPELAI</span>
+                </span>
+            </button>
+
+            <!-- Landmark 2: Leuit / Lumbung (Galeri) -->
+            <button
+                type="button"
+                @click="openLandmark('gallery')"
+                data-landmark="gallery"
+                class="kbq-hotspot absolute left-[22%] top-[31%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'gallery' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/galeri.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navGallery')">GALERI</span>
+                </span>
+            </button>
+
+            <!-- Landmark 3: Rak Angklung (Ucapan & RSVP) -->
+            <button
+                type="button"
+                @click="openLandmark('wishes')"
+                data-landmark="wishes"
+                class="kbq-hotspot absolute left-[25%] top-[53%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'wishes' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/ucapan.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navWishes')">UCAPAN &amp; RSVP</span>
+                </span>
+            </button>
+
+            <!-- Landmark 4: Payung Geulis (Hadiah) -->
+            <button
+                type="button"
+                @click="openLandmark('gift')"
+                data-landmark="gift"
+                class="kbq-hotspot absolute left-[78%] top-[54%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'gift' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/hadiah.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navGift')">HADIAH</span>
+                </span>
+            </button>
+
+            <!-- Landmark 5: Papan Pengumuman (Acara) -->
+            <button
+                type="button"
+                @click="openLandmark('events')"
+                data-landmark="events"
+                class="kbq-hotspot absolute left-[23%] top-[79%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'events' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/acara.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navEvents')">ACARA</span>
+                </span>
+            </button>
+
+            <!-- Landmark 6: Saung Foto (Photobooth — info card on Q1, full route on Q3 #35) -->
+            <button
+                type="button"
+                @click="openLandmark('photobooth')"
+                data-landmark="photobooth"
+                class="kbq-hotspot absolute left-[76%] top-[75%] -translate-x-1/2 -translate-y-1/2 z-10"
+            >
+                <span class="kbq-plaque" :class="activeModal === 'photobooth' ? 'kbq-plaque-active' : ''">
+                    <img src="/images/templates/kampung-bahagia-quest/icons/photobooth.svg" alt="" class="kbq-pixel size-3.5 shrink-0" aria-hidden="true">
+                    <span x-text="t('navPhotobooth')">PHOTOBOOTH</span>
+                </span>
+            </button>
+
+            <!-- Static Avatar Fallback (hidden once Canvas 2D draws animated 4-dir sprite sheet) -->
+            <div
+                x-show="!(useCanvas && canvasReady)"
+                class="absolute left-[50%] top-[61%] -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 flex flex-col items-center"
+            >
+                <span class="block w-11 h-3 rounded-full bg-[#173B32]/40 blur-[1px] translate-y-12" aria-hidden="true"></span>
+                <img
+                    :src="avatarSrc()"
+                    alt="Avatar pemain di peta desa"
+                    class="kbq-pixel kbq-ambient-bob size-14 object-contain drop-shadow-md"
+                >
+            </div>
+        </div>
+    </div>
+
+    <!-- Q2 Touch Controls, Proximity Prompt & Action Button (hidden in Simple Mode / Cover / Modals / Q1 fallback) -->
+    <div
+        x-show="useCanvas && canvasReady && stage === 'world' && !activeModal"
+        x-cloak
+        class="pointer-events-none absolute bottom-[92px] inset-x-3 z-20 flex items-end justify-between gap-2"
+    >
+        <!-- Left Virtual Joystick (GERAK) -->
+        <div class="pointer-events-auto flex flex-col items-center gap-1 select-none">
+            <div
+                x-ref="questJoystick"
+                data-quest-joystick
+                role="application"
+                aria-label="Joystick gerak karakter"
+                class="relative size-[76px] rounded-full bg-[#FBF7E9]/82 border-2 border-[#3B261C] shadow-lg touch-none flex items-center justify-center cursor-grab active:cursor-grabbing"
+            >
+                <span class="absolute inset-2 rounded-full border border-[#D6AE80]/80 pointer-events-none" aria-hidden="true"></span>
+                <span
+                    class="size-8 rounded-full bg-[#D6AE80] border-2 border-[#3B261C] shadow-sm pointer-events-none transition-transform duration-75"
+                    :style="`transform: translate(${joyKnobX}px, ${joyKnobY}px)`"
+                    aria-hidden="true"
+                ></span>
+            </div>
+            <span class="rounded-full bg-[#173B32]/82 px-2 py-0.5 inv-heading text-[11px] leading-none tracking-wider text-[#FBF7E9]" x-text="t('moveLabel')">GERAK</span>
+        </div>
+
+        <!-- Center Contextual Proximity Prompt ([A] Buka ...) -->
+        <div class="flex-1 flex justify-center pb-2 min-w-0">
+            <button
+                type="button"
+                data-quest-prompt
+                x-show="nearbyLandmark"
+                x-cloak
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                @click="triggerAction()"
+                class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-[#FBF7E9] border-2 border-[#3B261C] px-3 py-1.5 shadow-lg cursor-pointer hover:bg-[#F5E5B8] max-w-full"
+            >
+                <span class="inline-flex items-center justify-center size-5 rounded bg-[#E1C27A] border border-[#8D6A31] inv-heading text-sm leading-none text-[#173B32] shrink-0">A</span>
+                <span class="inv-heading text-sm leading-none tracking-wide text-[#213F35] truncate" x-text="actionPromptLabel()"></span>
+            </button>
+        </div>
+
+        <!-- Right RPG Action Button (A) -->
+        <div class="pointer-events-auto flex flex-col items-center gap-1 select-none">
+            <button
+                type="button"
+                data-quest-action
+                @click="triggerAction()"
+                :disabled="!nearbyLandmark"
+                :aria-label="nearbyLandmark ? actionPromptLabel() : t('actionHint')"
+                :class="nearbyLandmark
+                    ? 'bg-[#E1C27A] border-[#8D6A31] text-[#173B32] shadow-[0_3px_0_#8D6A31] scale-105 cursor-pointer'
+                    : 'bg-[#FBF7E9]/72 border-[#3B261C]/50 text-[#3B261C]/50 cursor-default'"
+                class="size-[58px] rounded-full border-2 inv-heading text-3xl leading-none flex items-center justify-center transition-all active:translate-y-[2px]"
+            >A</button>
+            <span class="rounded-full bg-[#173B32]/82 px-2 py-0.5 inv-heading text-[11px] leading-none tracking-wider text-[#FBF7E9]" x-text="t('actionLabel')">AKSI</span>
+        </div>
+    </div>
+
+    <!-- Bottom Quick-Navigation Dock -->
+    {% include "invitation-templates.partials.quest-dock" %}
+</section>

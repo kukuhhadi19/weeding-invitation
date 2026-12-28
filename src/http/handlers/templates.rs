@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde::Serialize;
 
-use crate::models::{Category, Template, ThemeConfig, User};
+use crate::models::{Category, QuestGreetingLine, Template, ThemeConfig, User};
 use crate::services::{invitation as invitation_service, subscription, theme_config};
 
 #[derive(Serialize)]
@@ -236,6 +236,8 @@ pub async fn render(user: Authenticated<User>, Params(slug): Params<String>) -> 
             music_enabled => false,
             music_url => None::<String>,
             music_youtube_id => None::<String>,
+            quest_greeting_audio_url => None::<String>,
+            quest_greeting_script => Vec::<QuestGreetingLine>::new(),
             page_title => "Pratinjau Template",
             og_description => "Pratinjau tema undangan digital BWA Invitees.",
             og_image => None::<String>,

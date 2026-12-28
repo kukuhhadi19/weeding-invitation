@@ -6,8 +6,10 @@ use laravel::view::View;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{Category, Event, GalleryPhoto, GiftAccount, Invitation, InvitationPolicy, Template, User};
-use crate::services::{gallery, invitation as invitation_service, subscription, theme_config, wish};
+use crate::models::{
+    Category, Event, GalleryPhoto, GiftAccount, Invitation, InvitationPolicy, QuestGreetingLine, Template, User,
+};
+use crate::services::{gallery, invitation as invitation_service, quest, subscription, theme_config, wish};
 
 #[derive(Serialize)]
 struct InvitationListItem {
@@ -232,6 +234,30 @@ pub struct WishVisibilityInput {
     is_visible: Option<bool>,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct QuestGreetingUploadForm {
+    #[validate(required)]
+    audio: UploadedFile,
+}
+
+#[laravel::input]
+pub struct QuestGreetingLineInput {
+    #[serde(default)]
+    pub start_ms: u32,
+    #[serde(default)]
+    pub end_ms: u32,
+    #[serde(default)]
+    pub text: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct QuestGreetingScriptInput {
+    #[serde(default)]
+    pub lines: Vec<QuestGreetingLineInput>,
+}
+
 pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
     let quota = subscription::get_quota_summary(&user, None).await?;
     let invitations_db = Invitation::query()
@@ -422,6 +448,13 @@ pub async fn edit(
 
     let wishes_moderation = wish::moderation_state(&invitation).await?;
     let music_presets: Vec<(&str, &str)> = invitation_service::MUSIC_PRESETS.to_vec();
+    let is_quest_template = template.blade_path == "invitation-templates.kampung-bahagia-quest";
+    let quest_greeting_audio_url = quest::public_audio_url(invitation.quest_greeting_audio_path.as_deref()).await;
+    let quest_greeting_script: Vec<QuestGreetingLine> = invitation
+        .quest_greeting_script
+        .as_ref()
+        .map(|j| j.0.clone())
+        .unwrap_or_default();
 
     Ok(view(
         "invitations.edit",
@@ -442,6 +475,9 @@ pub async fn edit(
             last_autosaved_label,
             active_tab,
             music_presets,
+            is_quest_template,
+            quest_greeting_audio_url,
+            quest_greeting_script,
             bank_providers => invitation_service::BANK_PROVIDERS,
             ewallet_providers => invitation_service::EWALLET_PROVIDERS,
         },
@@ -899,6 +935,95 @@ pub async fn public_show(Params(slug): Params<String>, Query(guest): Query<Publi
     render_invitation_view(&invitation, &template, guest_param.as_deref(), true, show_watermark).await
 }
 
+pub async fn upload_quest_greeting_audio(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let form: QuestGreetingUploadForm = request.validate().await?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let stored_path = quest::upload_greeting_audio(&mut invitation, form.audio).await?;
+    let audio_url = quest::public_audio_url(Some(&stored_path)).await;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "audio_url": audio_url,
+            "message": "Audio sambutan berhasil diunggah."
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=couple"))
+        .with("status", "Audio sambutan berhasil diunggah.")
+        .into_response())
+}
+
+pub async fn update_quest_greeting_script(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let payload: QuestGreetingScriptInput = request.json()?;
+
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    let lines = payload
+        .lines
+        .into_iter()
+        .map(|l| QuestGreetingLine {
+            start_ms: l.start_ms,
+            end_ms: l.end_ms,
+            text: l.text,
+        })
+        .collect();
+    let saved = quest::save_greeting_script(&mut invitation, lines).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "lines": saved,
+            "message": "Teks karaoke sambutan berhasil disimpan."
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=couple"))
+        .with("status", "Teks karaoke sambutan berhasil disimpan.")
+        .into_response())
+}
+
+pub async fn delete_quest_greeting_audio(
+    user: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let expects_json = request.expects_json();
+    let mut invitation = Invitation::find_or_fail(id).await?;
+    user.authorize(InvitationPolicy::update, &invitation).await?;
+
+    quest::delete_greeting_audio(&mut invitation).await?;
+
+    if expects_json {
+        return Ok(Json(json!({
+            "saved": true,
+            "audio_url": serde_json::Value::Null,
+            "message": "Audio sambutan berhasil dihapus."
+        }))
+        .into_response());
+    }
+
+    Ok(Redirect::to(format!("/invitations/{id}/edit?tab=couple"))
+        .with("status", "Audio sambutan berhasil dihapus.")
+        .into_response())
+}
+
 async fn render_invitation_view(
     invitation: &Invitation,
     template: &Template,
@@ -928,6 +1053,12 @@ async fn render_invitation_view(
     let css_vars = theme_config::css_variables_declaration(&resolved_theme);
     let pattern_css = theme_config::pattern_css(&resolved_theme);
     let google_fonts_url = theme_config::google_fonts_url(&resolved_theme);
+    let quest_greeting_audio_url = quest::public_audio_url(invitation.quest_greeting_audio_path.as_deref()).await;
+    let quest_greeting_script: Vec<QuestGreetingLine> = invitation
+        .quest_greeting_script
+        .as_ref()
+        .map(|j| j.0.clone())
+        .unwrap_or_default();
 
     let _unused: Option<InvalidInput> = None;
 
@@ -946,6 +1077,8 @@ async fn render_invitation_view(
             music_enabled,
             music_url,
             music_youtube_id,
+            quest_greeting_audio_url,
+            quest_greeting_script,
             page_title,
             og_description,
             og_image,

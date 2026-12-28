@@ -16,6 +16,13 @@ pub struct GiftAccount {
     pub account_name: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuestGreetingLine {
+    pub start_ms: u32,
+    pub end_ms: u32,
+    pub text: String,
+}
+
 #[model(hooks)]
 pub struct Invitation {
     pub id: i64,
@@ -35,6 +42,8 @@ pub struct Invitation {
     #[default]
     pub music_enabled: bool,
     pub music_url: Option<String>,
+    pub quest_greeting_audio_path: Option<String>,
+    pub quest_greeting_script: Option<db::Json<Vec<QuestGreetingLine>>>,
     #[default]
     pub wishes_auto_approve: bool,
     pub last_autosaved_at: Option<Timestamp>,
@@ -84,6 +93,9 @@ impl Hooks for Invitation {
         if let Ok(disk) = storage::disk("public") {
             for photo in photos {
                 let _ = disk.delete(&photo.photo_path).await;
+            }
+            if let Some(ref greeting_path) = self.quest_greeting_audio_path {
+                let _ = disk.delete(greeting_path).await;
             }
         }
 

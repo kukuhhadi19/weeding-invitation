@@ -1,0 +1,139 @@
+<!-- ==================== STAGE 3: SIMPLE SCROLL MODE (Accessible classic vertical view) ==================== -->
+<!-- Wishes & Footer sit immediately below in kampung-bahagia-quest.html so wishes.html stays a single DOM instance. -->
+<section
+    x-show="stage === 'simple'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-250"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    class="flex flex-col bg-[#FBF7E9]"
+>
+    <!-- Sticky Top Bar -->
+    <div class="sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#173B32] border-b-2 border-[#E1C27A]/70 text-[#FBF7E9]">
+        <span class="inv-heading text-lg leading-none tracking-wide" x-text="t('simpleBanner')">Mode Sederhana</span>
+        <div class="flex items-center gap-2">
+            {% if music_enabled and music_url %}
+                <button
+                    type="button"
+                    @click="toggleMusic()"
+                    :aria-pressed="musicPlaying ? 'true' : 'false'"
+                    class="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-bold cursor-pointer"
+                >
+                    <span
+                        class="size-1.5 rounded-full"
+                        :class="musicPlaying ? 'bg-[#5EEAD4]' : 'bg-white/50'"
+                        aria-hidden="true"
+                    ></span>
+                    <span x-text="t('musicLabel')">Musik</span>
+                </button>
+            {% endif %}
+            <div class="inline-flex rounded-full bg-black/25 p-0.5 text-[10px] font-bold">
+                <button
+                    type="button"
+                    @click="setLocale('id')"
+                    :class="locale === 'id' ? 'bg-[#E1C27A] text-[#173B32]' : 'text-[#FBF7E9]'"
+                    class="px-2 py-0.5 rounded-full cursor-pointer"
+                >ID</button>
+                <button
+                    type="button"
+                    @click="setLocale('en')"
+                    :class="locale === 'en' ? 'bg-[#E1C27A] text-[#173B32]' : 'text-[#FBF7E9]'"
+                    class="px-2 py-0.5 rounded-full cursor-pointer"
+                >EN</button>
+            </div>
+            <button
+                type="button"
+                @click="backToWorld()"
+                class="rounded-lg bg-[#E1C27A] text-[#173B32] px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                x-text="t('backToMap')"
+            >Peta Desa</button>
+        </div>
+    </div>
+
+    <!-- Vertical Classic Sections Matching Quest Palette -->
+    <div class="px-5 py-6 flex flex-col gap-6">
+        <!-- Greeting & Couple -->
+        <div class="text-center space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A03C5B]">
+                <span x-text="t('dear')">Kepada Yth.</span> {{ data.guest_name }}
+            </p>
+            <h2 class="inv-heading text-4xl leading-none text-[#213F35]">
+                {{ data.bride_name }} <span class="text-[#8D6A31]">&amp;</span> {{ data.groom_name }}
+            </h2>
+            <p class="text-xs font-semibold text-[#8D6A31]">{{ data.primary_event_date }}</p>
+            {% if data.quote %}
+                <p class="text-xs leading-relaxed text-[#213F35]/85 italic pt-1">"{{ data.quote }}"</p>
+            {% endif %}
+        </div>
+
+        <!-- Couple Parents Box -->
+        <div class="kbq-rpg-card rounded-2xl p-4 text-center space-y-3">
+            <div class="space-y-0.5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-[#A03C5B]" x-text="t('brideLabel')">Mempelai Wanita</p>
+                <p class="inv-heading text-2xl leading-none text-[#213F35]">{{ data.bride_name }}</p>
+                {% if data.bride_parents %}<p class="text-xs text-[#213F35]/80">{{ data.bride_parents }}</p>{% endif %}
+            </div>
+            <div class="flex items-center justify-center gap-2" aria-hidden="true">
+                <span class="h-px w-10 bg-[#D6AE80]"></span>
+                <span class="size-2 rotate-45 bg-[#A03C5B]"></span>
+                <span class="h-px w-10 bg-[#D6AE80]"></span>
+            </div>
+            <div class="space-y-0.5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-[#A03C5B]" x-text="t('groomLabel')">Mempelai Pria</p>
+                <p class="inv-heading text-2xl leading-none text-[#213F35]">{{ data.groom_name }}</p>
+                {% if data.groom_parents %}<p class="text-xs text-[#213F35]/80">{{ data.groom_parents }}</p>{% endif %}
+            </div>
+        </div>
+
+        <!-- Countdown -->
+        {% include "invitation-templates.partials.countdown" %}
+
+        <!-- Events Schedule -->
+        {% if data.events|length > 0 %}
+            <div class="space-y-3">
+                <h3 class="inv-heading text-2xl text-center text-[#213F35]" x-text="t('modalEventsTitle')">Kapan &amp; di Mana</h3>
+                {% for event in data.events %}
+                    <article class="rounded-2xl bg-white border-2 border-[#D6AE80] overflow-hidden shadow-xs">
+                        <div class="px-4 py-2 bg-[#F5E5B8]/80 border-b border-[#D6AE80] flex items-center justify-between gap-2">
+                            <h4 class="inv-heading text-xl leading-none text-[#213F35]">{{ event.title }}</h4>
+                            <span class="px-2 py-0.5 rounded-full bg-[#A03C5B] text-[#FBF7E9] text-[10px] font-bold uppercase">{{ event.type }}</span>
+                        </div>
+                        <div class="p-4 text-xs text-[#213F35] space-y-1.5">
+                            <p class="font-semibold">{{ event.date }} &bull; {{ event.time }}</p>
+                            <p class="font-semibold">{{ event.venue }}</p>
+                            {% if event.address %}<p class="text-[#213F35]/80">{{ event.address }}</p>{% endif %}
+                            {% if event.maps_external_url %}
+                                <div class="pt-1.5">
+                                    <a href="{{ event.maps_external_url }}" target="_blank" rel="noopener noreferrer" class="kbq-btn-gold inv-heading inline-flex items-center justify-center rounded-[8px] px-4 py-1.5 text-base leading-none" x-text="t('openMaps')">BUKA DI MAPS</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Love Story Timeline -->
+        {% if data.love_story|length > 0 %}
+            <div class="space-y-3">
+                <h3 class="inv-heading text-2xl text-center text-[#213F35]" x-text="t('loveStoryTitle')">Kisah Cinta</h3>
+                <div class="relative pl-4 space-y-2.5 border-l-2 border-[#D6AE80]">
+                    {% for story in data.love_story %}
+                        <div class="relative rounded-xl bg-white border border-[#D6AE80]/80 p-3 space-y-0.5">
+                            <span class="size-2.5 rounded-full bg-[#A03C5B] ring-2 ring-[#FBF7E9] absolute -left-[22px] top-4" aria-hidden="true"></span>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#A03C5B]">{{ story.date_label|default(story.year) }}</p>
+                            <p class="text-xs font-bold text-[#213F35]">{{ story.title }}</p>
+                            <p class="text-[11px] text-[#213F35]/80 leading-relaxed">{{ story.story }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Gallery -->
+        {% include "invitation-templates.partials.gallery" %}
+
+        <!-- Digital Gift -->
+        {% include "invitation-templates.partials.digital-gift" %}
+    </div>
+</section>

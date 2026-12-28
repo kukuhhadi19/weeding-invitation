@@ -1,0 +1,92 @@
+{% if quest_greeting_audio_url %}
+    <!-- ==================== VOICE GREETING INTERLUDE (Full-viewport minimal warm cream #FAF6EB) ==================== -->
+    <section
+        x-show="stage === 'greeting'"
+        x-cloak
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        data-quest-greeting
+        class="fixed inset-0 z-50 bg-[#FAF6EB] flex flex-col items-center justify-between px-6 py-10 text-center"
+    >
+        <audio
+            x-ref="greetingAudio"
+            src="{{ quest_greeting_audio_url }}"
+            preload="metadata"
+            playsinline
+            @loadedmetadata="onGreetingLoaded($event)"
+            @timeupdate="onGreetingTimeUpdate($event)"
+            @play="greetingPlaying = true"
+            @pause="greetingPlaying = false"
+            @ended="onGreetingEnded()"
+        ></audio>
+
+        <!-- Uppercase Kicker -->
+        <p class="text-[11px] font-bold uppercase tracking-[0.28em] text-[#A03C5B]">
+            <span x-text="t('greetingFrom')">DARI</span> {{ data.bride_nickname|upper }} &amp; {{ data.groom_nickname|upper }}
+        </p>
+
+        <!-- Center Karaoke Text & Play/Pause Control -->
+        <div class="w-full max-w-md space-y-6">
+            <div class="min-h-[120px] flex flex-col items-center justify-center gap-3 px-2">
+                <template x-if="greetingScript.length > 0">
+                    <div class="space-y-2.5">
+                        <p
+                            class="inv-heading text-3xl sm:text-4xl leading-tight text-[#213F35] transition-all duration-200"
+                            x-text="activeGreetingText() || greetingScript[0].text"
+                        ></p>
+                        <template x-if="nextGreetingText()">
+                            <p class="text-xs sm:text-sm text-[#213F35]/45 leading-relaxed" x-text="nextGreetingText()"></p>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="greetingScript.length === 0">
+                    <p class="inv-heading text-3xl sm:text-4xl leading-tight text-[#213F35]" x-text="t('greetingDefaultLine')">
+                        Dengarkan salam hangat dari kami berdua...
+                    </p>
+                </template>
+            </div>
+
+            <!-- Circular Outlined Play/Pause Button -->
+            <div class="flex justify-center">
+                <button
+                    type="button"
+                    data-quest-greeting-toggle
+                    @click="toggleGreeting()"
+                    :aria-label="greetingPlaying ? t('greetingPause') : t('greetingPlay')"
+                    class="size-16 rounded-full border-2 border-[#3B261C] bg-white hover:bg-[#F5E5B8] text-[#213F35] shadow-[0_3px_0_#3B261C] flex items-center justify-center cursor-pointer transition-all active:translate-y-[2px]"
+                >
+                    <svg x-show="!greetingPlaying" class="size-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <svg x-show="greetingPlaying" x-cloak class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Slim Gold Progress Bar & Timer -->
+            <div class="space-y-1.5">
+                <div class="w-full h-1.5 rounded-full bg-[#3B261C]/15 overflow-hidden">
+                    <div
+                        class="h-full bg-[#E1C27A] transition-[width] duration-150"
+                        :style="`width: ${greetingProgressPercent()}%`"
+                    ></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-mono text-[#8D6A31]">
+                    <span x-text="formatSeconds(greetingCurrentMs / 1000)">0:00</span>
+                    <span x-text="formatSeconds(greetingDurationMs / 1000)">0:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skip Link -->
+        <button
+            type="button"
+            data-quest-greeting-skip
+            @click="skipGreeting()"
+            class="text-xs font-semibold text-[#213F35] underline underline-offset-4 decoration-[#8D6A31] hover:text-[#A03C5B] cursor-pointer"
+            x-text="t('greetingSkip')"
+        >Lewati sambutan</button>
+    </section>
+{% endif %}

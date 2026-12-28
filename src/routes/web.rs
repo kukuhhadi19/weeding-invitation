@@ -3,7 +3,7 @@ use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, auth, dashboard, invitations, profile, subscription, templates, transactions, welcome, wishes,
+    admin, auth, dashboard, invitations, profile, quest, subscription, templates, transactions, welcome, wishes,
 };
 use crate::http::middleware::{ensure_active_user, ensure_admin, ensure_within_invitation_quota};
 
@@ -67,6 +67,18 @@ pub fn routes(route: &mut Router) {
             route.get("/invitations/{id}/edit", invitations::edit);
             route.patch("/invitations/{id}/couple", invitations::update_couple);
             route.patch("/invitations/{id}/autosave", invitations::update_couple);
+            route.post(
+                "/invitations/{id}/quest/greeting-audio",
+                invitations::upload_quest_greeting_audio,
+            );
+            route.patch(
+                "/invitations/{id}/quest/greeting-script",
+                invitations::update_quest_greeting_script,
+            );
+            route.delete(
+                "/invitations/{id}/quest/greeting-audio",
+                invitations::delete_quest_greeting_audio,
+            );
             route.patch("/invitations/{id}/events", invitations::sync_events);
             route.patch("/invitations/{id}/love-stories", invitations::sync_love_stories);
             route.patch("/invitations/{id}/gifts", invitations::sync_gifts);
@@ -120,9 +132,11 @@ pub fn routes(route: &mut Router) {
             route.get("/templates/{id}/preview", admin::templates::preview);
         });
 
-    // Public Wall of Wishes endpoints (before catch-all /{slug}).
+    // Public Wall of Wishes & Quest Sapa Tamu endpoints (before catch-all /{slug}).
     route.get("/{slug}/wishes", wishes::index);
     route.post("/{slug}/wishes", wishes::store);
+    route.get("/{slug}/quest/greetings", quest::greetings_index);
+    route.post("/{slug}/quest/greetings", quest::greetings_store);
 
     // Catch-all public wedding invitation route MUST remain last.
     route.get("/{slug}", invitations::public_show);

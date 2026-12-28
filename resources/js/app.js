@@ -1,4 +1,6 @@
 import Alpine from 'alpinejs';
+import { createQuestControls } from './quest/controls.js';
+import { createQuestEngine } from './quest/engine.js';
 
 window.Alpine = Alpine;
 
@@ -200,7 +202,21 @@ Alpine.data('invitationMusic', (musicUrl, youtubeId) => ({
             this.play();
         }
     },
+    notifyState() {
+        window.dispatchEvent(
+            new CustomEvent('kbq-music-state', {
+                detail: {
+                    playing: this.playing,
+                    pending: this.pendingPlay,
+                    error: this.errorNote,
+                },
+            }),
+        );
+    },
     destroy() {
+        if (this.kbqToggleHandler) {
+            window.removeEventListener('kbq-toggle-music', this.kbqToggleHandler);
+        }
         if (this.ytPlayer && typeof this.ytPlayer.destroy === 'function') {
             this.ytPlayer.destroy();
             this.ytPlayer = null;
@@ -211,6 +227,14 @@ Alpine.data('invitationMusic', (musicUrl, youtubeId) => ({
         if (this.isYouTube) {
             ensureYouTubeIframeApi().then(() => this.mountYouTube());
         }
+
+        this.kbqToggleHandler = () => this.toggle();
+        window.addEventListener('kbq-toggle-music', this.kbqToggleHandler);
+
+        this.$watch('playing', () => this.notifyState());
+        this.$watch('pendingPlay', () => this.notifyState());
+        this.$watch('errorNote', () => this.notifyState());
+        this.notifyState();
 
         document.addEventListener('click', (e) => {
             if (e.target && e.target.closest('[data-open-invitation]')) {
@@ -397,6 +421,712 @@ Alpine.data('wishesWall', (postUrl, listUrl, initialGuest, initialWishes, initia
         } catch {
             // Ignore transient poll errors
         }
+    },
+}));
+
+const QUEST_I18N = {
+    id: {
+        invitationKicker: 'UNDANGAN PERNIKAHAN',
+        dear: 'Kepada Yth.',
+        coverIntro:
+            'Dengan penuh suka cita, kami mengundang Anda menyusuri halaman kampung halaman kami untuk merayakan hari bahagia bersama.',
+        chooseAvatar: 'Pilih Karakter',
+        avatarPria: 'Pria',
+        avatarWanita: 'Wanita',
+        enterVillage: '▶ MASUK KAMPUNG',
+        simpleMode: 'Mode Sederhana (Gulir Biasa)',
+        simpleShort: 'Gulir',
+        controlHint: 'Pilih karakter · Ketuk untuk menjelajah',
+        backCover: 'Sampul',
+        musicLabel: 'Musik',
+        musicOn: 'Matikan Musik',
+        musicOff: 'Putar Musik',
+        welcomeTitle: 'Selamat Datang di Desa!',
+        welcomeTip:
+            'Ketuk bangunan adat di peta atau dock di bawah untuk membuka detail acara, galeri, ucapan, dan hadiah.',
+        close: 'Tutup',
+        navCouple: 'MEMPELAI',
+        navEvents: 'ACARA',
+        navGallery: 'GALERI',
+        navWishes: 'UCAPAN & RSVP',
+        navGift: 'HADIAH',
+        navPhotobooth: 'PHOTOBOOTH',
+        dockCouple: 'MEMPELAI',
+        dockEvents: 'ACARA',
+        dockGallery: 'GALERI',
+        dockWishes: 'UCAPAN',
+        dockGift: 'HADIAH',
+        dockPhotobooth: 'PHOTOBOOTH',
+        modalCoupleTitle: 'Pasangan Bahagia',
+        modalEventsTitle: 'Kapan & di Mana',
+        modalGalleryTitle: 'Album Foto',
+        modalWishesTitle: 'Ucapan & RSVP',
+        modalGiftTitle: 'Kotak Hadiah',
+        brideLabel: 'Mempelai Wanita',
+        groomLabel: 'Mempelai Pria',
+        daughterOf: 'Putri Dari',
+        sonOf: 'Putra Dari',
+        loveStoryTitle: 'Kisah Cinta',
+        labelDate: 'Tanggal',
+        labelTime: 'Waktu',
+        labelAddress: 'Alamat',
+        openMaps: 'BUKA DI MAPS',
+        eventsEmpty: 'Jadwal acara akan segera diumumkan.',
+        galleryEmpty: 'Album foto prewedding belum diunggah. Momen terbaik akan tampil di sini.',
+        giftEmpty: 'Informasi amplop digital belum ditambahkan. Doa restu Anda adalah hadiah terindah.',
+        photoboothSoon: 'Saung Foto interaktif (Virtual Photobooth) sedang disiapkan pada fase Q3.',
+        openSimple: 'Buka Undangan Lengkap',
+        simpleBanner: 'Mode Sederhana',
+        backToMap: 'Peta Desa',
+        moveLabel: 'GERAK',
+        actionLabel: 'AKSI',
+        actionOpenPrefix: 'Buka',
+        actionHint: 'Tombol aksi landmark',
+        greetingFrom: 'DARI',
+        greetingDefaultLine: 'Dengarkan salam hangat dari kami berdua...',
+        greetingPlay: 'Putar sambutan',
+        greetingPause: 'Jeda sambutan',
+        greetingSkip: 'Lewati sambutan',
+        sapaBtn: 'Sapa',
+        sapaTitle: 'Sapa Tamu',
+        sapaQuickReactions: 'REAKSI CEPAT',
+        sapaNamePlaceholder: 'Nama Anda...',
+        sapaMsgPlaceholder: 'Kirim sapaan singkat...',
+        sapaCancel: 'BATAL',
+        sapaSend: 'KIRIM',
+    },
+    en: {
+        invitationKicker: 'WEDDING INVITATION',
+        dear: 'Dear',
+        coverIntro:
+            'With joyful hearts, we invite you to stroll through our humble village courtyard and celebrate our wedding day together.',
+        chooseAvatar: 'Choose Avatar',
+        avatarPria: 'Groom',
+        avatarWanita: 'Bride',
+        enterVillage: '▶ ENTER VILLAGE',
+        simpleMode: 'Simple Mode (Classic Scroll)',
+        simpleShort: 'Scroll',
+        controlHint: 'Pick an avatar · Tap to explore',
+        backCover: 'Cover',
+        musicLabel: 'Music',
+        musicOn: 'Pause Music',
+        musicOff: 'Play Music',
+        welcomeTitle: 'Welcome to the Village!',
+        welcomeTip: 'Tap any village landmark or use the bottom dock to open details, gallery, wishes, and gifts.',
+        close: 'Close',
+        navCouple: 'COUPLE',
+        navEvents: 'EVENTS',
+        navGallery: 'GALLERY',
+        navWishes: 'WISHES & RSVP',
+        navGift: 'GIFTS',
+        navPhotobooth: 'PHOTOBOOTH',
+        dockCouple: 'COUPLE',
+        dockEvents: 'EVENTS',
+        dockGallery: 'GALLERY',
+        dockWishes: 'WISHES',
+        dockGift: 'GIFTS',
+        dockPhotobooth: 'PHOTOBOOTH',
+        modalCoupleTitle: 'Happy Couple',
+        modalEventsTitle: 'When & Where',
+        modalGalleryTitle: 'Photo Album',
+        modalWishesTitle: 'Wishes & RSVP',
+        modalGiftTitle: 'Gift Box',
+        brideLabel: 'The Bride',
+        groomLabel: 'The Groom',
+        daughterOf: 'Daughter Of',
+        sonOf: 'Son Of',
+        loveStoryTitle: 'Our Love Story',
+        labelDate: 'Date',
+        labelTime: 'Time',
+        labelAddress: 'Address',
+        openMaps: 'OPEN IN MAPS',
+        eventsEmpty: 'Event schedule will be announced soon.',
+        galleryEmpty: 'No prewedding photos uploaded yet. Our favorite moments will appear here.',
+        giftEmpty: 'No digital gift accounts added yet. Your warm prayers are the greatest gift.',
+        photoboothSoon: 'Interactive Saung Foto (Virtual Photobooth) unlocks in phase Q3.',
+        openSimple: 'Read Full Invitation',
+        simpleBanner: 'Simple Mode',
+        backToMap: 'Village Map',
+        moveLabel: 'MOVE',
+        actionLabel: 'ACT',
+        actionOpenPrefix: 'Open',
+        actionHint: 'Interact with nearby landmark',
+        greetingFrom: 'FROM',
+        greetingDefaultLine: 'Listen to a warm greeting from both of us...',
+        greetingPlay: 'Play greeting',
+        greetingPause: 'Pause greeting',
+        greetingSkip: 'Skip greeting',
+        sapaBtn: 'Greet',
+        sapaTitle: 'Greet Guests',
+        sapaQuickReactions: 'QUICK REACTIONS',
+        sapaNamePlaceholder: 'Your name...',
+        sapaMsgPlaceholder: 'Send a quick hello...',
+        sapaCancel: 'CANCEL',
+        sapaSend: 'SEND',
+    },
+};
+
+Alpine.data('kampungBahagiaQuest', (initialLocale = 'id', options = {}) => ({
+    stage: 'cover',
+    avatar: 'pria',
+    locale: initialLocale === 'en' ? 'en' : 'id',
+    activeModal: null,
+    visitedCouple: false,
+    toastOpen: false,
+    toastTimer: null,
+    musicPlaying: false,
+    musicPending: false,
+    musicError: '',
+    musicStateHandler: null,
+    keyHandler: null,
+    lastFocusedEl: null,
+    useCanvas: false,
+    canvasReady: false,
+    questEngine: null,
+    questControls: null,
+    nearbyLandmark: null,
+    joyKnobX: 0,
+    joyKnobY: 0,
+    hasGreetingAudio: Boolean(options && options.hasGreetingAudio),
+    greetingScript: Array.isArray(options && options.greetingScript) ? options.greetingScript : [],
+    greetingPlaying: false,
+    greetingCurrentMs: 0,
+    greetingDurationMs: 0,
+    sapaUrl: options && options.sapaUrl ? String(options.sapaUrl) : '',
+    sapaOpen: false,
+    sapaName: options && options.sapaGuest ? String(options.sapaGuest) : '',
+    sapaEmote: '',
+    sapaMessage: '',
+    sapaWebsite: '',
+    sapaSending: false,
+    sapaError: '',
+    sapaStatus: '',
+    sapaList: [],
+    sapaLastId: 0,
+    sapaPollTimer: null,
+    sapaToast: null,
+    sapaToastTimer: null,
+    sapaEmotes: [
+        { key: 'wave', icon: '👋' },
+        { key: 'confetti', icon: '🎉' },
+        { key: 'heart', icon: '❤️' },
+        { key: 'smile', icon: '😊' },
+        { key: 'clap', icon: '👏' },
+        { key: 'party', icon: '🥳' },
+    ],
+    get sapaMessageCount() {
+        return [...(this.sapaMessage || '')].length;
+    },
+    init() {
+        try {
+            const savedAvatar = window.sessionStorage.getItem('quest_avatar');
+            if (savedAvatar === 'pria' || savedAvatar === 'wanita') {
+                this.avatar = savedAvatar;
+            }
+            const savedLocale = window.sessionStorage.getItem('quest_locale');
+            if (savedLocale === 'id' || savedLocale === 'en') {
+                this.locale = savedLocale;
+            }
+        } catch {
+            // ignore storage errors in private browsing contexts
+        }
+
+        this.musicStateHandler = (event) => {
+            const detail = event && event.detail ? event.detail : {};
+            this.musicPlaying = Boolean(detail.playing);
+            this.musicPending = Boolean(detail.pending);
+            this.musicError = detail.error || '';
+        };
+        window.addEventListener('kbq-music-state', this.musicStateHandler);
+
+        const prefersReduced =
+            typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.useCanvas = !prefersReduced;
+
+        this.keyHandler = (event) => {
+            if (event.key === 'Escape' && this.sapaOpen) {
+                event.preventDefault();
+                this.closeSapa();
+                return;
+            }
+            if (!this.activeModal || this.stage !== 'world') return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.closeModal();
+                return;
+            }
+            if (event.key === 'Tab') {
+                this.trapModalFocus(event);
+            }
+        };
+        window.addEventListener('keydown', this.keyHandler);
+    },
+    destroy() {
+        this.pauseGreeting();
+        this.stopSapaPolling();
+        if (this.sapaToastTimer) clearTimeout(this.sapaToastTimer);
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        if (this.musicStateHandler) window.removeEventListener('kbq-music-state', this.musicStateHandler);
+        if (this.keyHandler) window.removeEventListener('keydown', this.keyHandler);
+        if (this.questControls) {
+            this.questControls.destroy();
+            this.questControls = null;
+        }
+        if (this.questEngine) {
+            this.questEngine.destroy();
+            this.questEngine = null;
+        }
+    },
+    async ensureQuestEngine() {
+        if (!this.useCanvas || this.questEngine) {
+            if (this.questEngine) {
+                this.questEngine.setAvatar(this.avatar);
+                this.questEngine.setPaused(Boolean(this.activeModal));
+                this.questEngine.resize();
+                if (this.questControls) {
+                    this.$nextTick(() => this.questControls.bindJoystick(this.$refs?.questJoystick));
+                }
+            }
+            return;
+        }
+        const canvas = this.$refs ? this.$refs.questCanvas : null;
+        if (!canvas) {
+            this.useCanvas = false;
+            return;
+        }
+        try {
+            const engine = await createQuestEngine(canvas, {
+                avatar: this.avatar,
+                paused: Boolean(this.activeModal),
+                onNearestLandmarkChange: (lm) => {
+                    this.nearbyLandmark = lm || null;
+                },
+            });
+            if (this.stage !== 'world') {
+                engine.setPaused(true);
+            }
+            this.questEngine = engine;
+            this.canvasReady = true;
+            this.nearbyLandmark = engine.getNearestLandmark() || null;
+
+            if (!this.questControls) {
+                this.questControls = createQuestControls({
+                    canMove: () => this.stage === 'world' && !this.activeModal && !this.sapaOpen && this.canvasReady,
+                    onMove: (vx, vy) => {
+                        if (this.questEngine) {
+                            this.questEngine.setVelocity(vx, vy);
+                        }
+                    },
+                    onAction: () => this.triggerAction(),
+                    onKnobChange: (x, y) => {
+                        this.joyKnobX = x;
+                        this.joyKnobY = y;
+                    },
+                });
+            }
+            this.$nextTick(() => {
+                if (this.questControls) {
+                    this.questControls.bindJoystick(this.$refs?.questJoystick);
+                }
+            });
+        } catch {
+            // Automatic fallback to Q1 clickable DOM village map
+            this.useCanvas = false;
+            this.canvasReady = false;
+        }
+    },
+    triggerAction() {
+        if (this.stage !== 'world' || this.activeModal || !this.questEngine) return false;
+        const lm = this.nearbyLandmark || this.questEngine.getNearestLandmark();
+        if (!lm) return false;
+        this.openLandmark(lm.id);
+        return true;
+    },
+    actionPromptLabel() {
+        if (!this.nearbyLandmark) return '';
+        return `${this.t('actionOpenPrefix')} ${this.t(this.nearbyLandmark.labelKey)}`;
+    },
+    activeModalEl() {
+        if (!this.activeModal) return null;
+        return this.$el.querySelector(`[data-quest-modal="${this.activeModal}"]`);
+    },
+    focusableInside(container) {
+        if (!container) return [];
+        return Array.from(
+            container.querySelectorAll(
+                'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+        ).filter((el) => el.offsetParent !== null);
+    },
+    trapModalFocus(event) {
+        const dialog = this.activeModalEl();
+        const items = this.focusableInside(dialog);
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+        }
+    },
+    t(key) {
+        const dict = QUEST_I18N[this.locale] || QUEST_I18N.id;
+        return dict[key] || QUEST_I18N.id[key] || key;
+    },
+    selectAvatar(kind) {
+        if (kind !== 'pria' && kind !== 'wanita') return;
+        this.avatar = kind;
+        if (this.questEngine) {
+            this.questEngine.setAvatar(kind);
+        }
+        try {
+            window.sessionStorage.setItem('quest_avatar', kind);
+        } catch {
+            // ignore storage errors
+        }
+    },
+    setLocale(next) {
+        if (next !== 'id' && next !== 'en') return;
+        this.locale = next;
+        try {
+            window.sessionStorage.setItem('quest_locale', next);
+        } catch {
+            // ignore storage errors
+        }
+    },
+    toggleMusic() {
+        window.dispatchEvent(new CustomEvent('kbq-toggle-music'));
+    },
+    enterWorld() {
+        if (this.hasGreetingAudio && this.$refs?.greetingAudio) {
+            this.stage = 'greeting';
+            this.activeModal = null;
+            this.greetingCurrentMs = 0;
+            this.$nextTick(() => {
+                const audio = this.$refs?.greetingAudio;
+                if (audio && typeof audio.play === 'function') {
+                    audio.currentTime = 0;
+                    audio.play().catch(() => {
+                        this.greetingPlaying = false;
+                    });
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        this.showVillageWorld();
+    },
+    showVillageWorld() {
+        this.stage = 'world';
+        this.activeModal = null;
+        this.toastOpen = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+            this.toastOpen = false;
+        }, 7000);
+        this.startSapaPolling();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.$nextTick(() => this.ensureQuestEngine());
+    },
+    startSapaPolling() {
+        if (!this.sapaUrl || this.sapaPollTimer) return;
+        this.pollSapa(false);
+        this.sapaPollTimer = setInterval(() => {
+            if (this.stage === 'world' && document.visibilityState === 'visible' && !this.sapaSending) {
+                this.pollSapa(true);
+            }
+        }, 9000);
+    },
+    stopSapaPolling() {
+        if (this.sapaPollTimer) {
+            clearInterval(this.sapaPollTimer);
+            this.sapaPollTimer = null;
+        }
+    },
+    toggleSapa() {
+        if (this.sapaOpen) {
+            this.closeSapa();
+        } else {
+            this.sapaOpen = true;
+            this.sapaError = '';
+            this.sapaStatus = '';
+            this.dismissToast();
+            if (this.questControls) this.questControls.reset();
+            this.pollSapa(false);
+        }
+    },
+    closeSapa() {
+        this.sapaOpen = false;
+        this.sapaError = '';
+    },
+    toggleSapaEmote(key) {
+        this.sapaEmote = this.sapaEmote === key ? '' : key;
+    },
+    showSapaToast(item) {
+        if (!item) return;
+        this.sapaToast = item;
+        if (this.sapaToastTimer) clearTimeout(this.sapaToastTimer);
+        this.sapaToastTimer = setTimeout(() => {
+            this.sapaToast = null;
+        }, 5000);
+    },
+    csrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta && meta.content ? meta.content : '';
+    },
+    async pollSapa(notifyNew) {
+        if (!this.sapaUrl) return;
+        try {
+            const sep = this.sapaUrl.includes('?') ? '&' : '?';
+            const res = await fetch(`${this.sapaUrl}${sep}after_id=${this.sapaLastId}`, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!res.ok) return;
+            const data = await res.json().catch(() => null);
+            if (!data || !Array.isArray(data.greetings)) return;
+            const seen = new Set(this.sapaList.map((g) => g.id));
+            const fresh = data.greetings.filter((g) => g && !seen.has(g.id));
+            if (fresh.length > 0) {
+                this.sapaList = [...this.sapaList, ...fresh].slice(-30);
+                if (notifyNew) {
+                    this.showSapaToast(fresh[fresh.length - 1]);
+                }
+            }
+            if (typeof data.last_id === 'number' && data.last_id > this.sapaLastId) {
+                this.sapaLastId = data.last_id;
+            }
+        } catch {
+            // silent ignore for transient polling hiccups
+        }
+    },
+    async sendSapa() {
+        if (!this.sapaUrl || this.sapaSending) return;
+        this.sapaError = '';
+        this.sapaStatus = '';
+        this.sapaSending = true;
+        try {
+            const res = await fetch(this.sapaUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken(),
+                },
+                body: JSON.stringify({
+                    guest_name: this.sapaName,
+                    emote: this.sapaEmote,
+                    message: this.sapaMessage,
+                    website: this.sapaWebsite,
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 422) {
+                const firstErr = Object.values(data.errors || {}).flat()[0];
+                this.sapaError = firstErr || data.message || 'Periksa kembali sapaan Anda.';
+                return;
+            }
+            if (res.status === 429) {
+                this.sapaError = data.message || 'Tunggu beberapa detik sebelum mengirim sapaan lagi.';
+                return;
+            }
+            if (!res.ok) {
+                this.sapaError = data.message || 'Gagal mengirim sapaan.';
+                return;
+            }
+            if (data.greeting) {
+                const exists = this.sapaList.some((g) => g.id === data.greeting.id);
+                if (!exists) {
+                    this.sapaList = [...this.sapaList, data.greeting].slice(-30);
+                }
+                if (data.greeting.id > this.sapaLastId) {
+                    this.sapaLastId = data.greeting.id;
+                }
+                this.showSapaToast(data.greeting);
+            }
+            this.sapaMessage = '';
+            this.sapaEmote = '';
+            this.sapaWebsite = '';
+            this.sapaStatus = data.message || 'Sapaan terkirim!';
+            setTimeout(() => {
+                this.sapaStatus = '';
+            }, 2500);
+        } catch {
+            this.sapaError = 'Gangguan jaringan saat mengirim sapaan.';
+        } finally {
+            this.sapaSending = false;
+        }
+    },
+    pauseGreeting() {
+        const audio = this.$refs?.greetingAudio;
+        if (audio && typeof audio.pause === 'function') {
+            audio.pause();
+        }
+        this.greetingPlaying = false;
+    },
+    toggleGreeting() {
+        const audio = this.$refs?.greetingAudio;
+        if (!audio) return;
+        if (this.greetingPlaying) {
+            audio.pause();
+        } else {
+            audio.play().catch(() => {});
+        }
+    },
+    skipGreeting() {
+        this.pauseGreeting();
+        this.showVillageWorld();
+        if (!this.musicPlaying && !this.musicPending) {
+            this.toggleMusic();
+        }
+    },
+    onGreetingLoaded(event) {
+        const dur = Number(event?.target?.duration || 0);
+        this.greetingDurationMs = Number.isFinite(dur) && dur > 0 ? Math.round(dur * 1000) : 0;
+    },
+    onGreetingTimeUpdate(event) {
+        const cur = Number(event?.target?.currentTime || 0);
+        this.greetingCurrentMs = Number.isFinite(cur) && cur >= 0 ? Math.round(cur * 1000) : 0;
+        if (!this.greetingDurationMs) {
+            this.onGreetingLoaded(event);
+        }
+    },
+    onGreetingEnded() {
+        this.greetingPlaying = false;
+        this.skipGreeting();
+    },
+    activeGreetingIndex() {
+        for (let i = 0; i < this.greetingScript.length; i += 1) {
+            const line = this.greetingScript[i];
+            if (this.greetingCurrentMs >= Number(line.start_ms) && this.greetingCurrentMs <= Number(line.end_ms)) {
+                return i;
+            }
+        }
+        let fallbackIdx = -1;
+        for (let i = 0; i < this.greetingScript.length; i += 1) {
+            if (this.greetingCurrentMs >= Number(this.greetingScript[i].start_ms)) {
+                fallbackIdx = i;
+            }
+        }
+        return fallbackIdx;
+    },
+    activeGreetingText() {
+        const idx = this.activeGreetingIndex();
+        return idx >= 0 && this.greetingScript[idx] ? this.greetingScript[idx].text : '';
+    },
+    nextGreetingText() {
+        const idx = this.activeGreetingIndex();
+        const nextIdx = idx >= 0 ? idx + 1 : 1;
+        return this.greetingScript[nextIdx] ? this.greetingScript[nextIdx].text : '';
+    },
+    greetingProgressPercent() {
+        if (!this.greetingDurationMs || this.greetingDurationMs <= 0) return 0;
+        return Math.min(100, Math.round((this.greetingCurrentMs / this.greetingDurationMs) * 100));
+    },
+    formatSeconds(sec) {
+        const safe = Math.max(0, Math.floor(Number(sec) || 0));
+        const mins = Math.floor(safe / 60);
+        const rem = String(safe % 60).padStart(2, '0');
+        return `${mins}:${rem}`;
+    },
+    dismissToast() {
+        this.toastOpen = false;
+        if (this.toastTimer) {
+            clearTimeout(this.toastTimer);
+            this.toastTimer = null;
+        }
+    },
+    openLandmark(key) {
+        if (!key) return;
+        this.closeSapa();
+        if (!this.activeModal && document.activeElement instanceof HTMLElement) {
+            this.lastFocusedEl = document.activeElement;
+        }
+        if (key === 'couple') {
+            this.visitedCouple = true;
+        }
+        this.activeModal = key;
+        if (this.questControls) {
+            this.questControls.reset();
+        }
+        if (this.questEngine) {
+            this.questEngine.setPaused(true);
+        }
+        this.$nextTick(() => {
+            const dialog = this.activeModalEl();
+            const closeBtn = dialog ? dialog.querySelector('[data-quest-modal-close]') : null;
+            if (closeBtn instanceof HTMLElement) {
+                closeBtn.focus();
+            }
+        });
+    },
+    closeModal() {
+        if (!this.activeModal) return;
+        this.activeModal = null;
+        if (this.questEngine && this.stage === 'world') {
+            this.questEngine.setPaused(false);
+        }
+        const restore = this.lastFocusedEl;
+        this.lastFocusedEl = null;
+        if (restore instanceof HTMLElement) {
+            this.$nextTick(() => {
+                if (restore.isConnected) restore.focus();
+            });
+        }
+    },
+    modalTitle() {
+        const map = {
+            couple: 'navCouple',
+            events: 'navEvents',
+            gallery: 'navGallery',
+            wishes: 'navWishes',
+            gift: 'navGift',
+            photobooth: 'navPhotobooth',
+        };
+        return this.t(map[this.activeModal] || 'navCouple');
+    },
+    openSimpleMode() {
+        this.pauseGreeting();
+        this.stopSapaPolling();
+        this.closeSapa();
+        this.stage = 'simple';
+        this.activeModal = null;
+        if (this.questControls) {
+            this.questControls.reset();
+        }
+        if (this.questEngine) {
+            this.questEngine.setPaused(true);
+        }
+        this.dismissToast();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    backToWorld() {
+        this.stage = 'world';
+        this.activeModal = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.$nextTick(() => this.ensureQuestEngine());
+    },
+    backToCover() {
+        this.pauseGreeting();
+        this.stopSapaPolling();
+        this.closeSapa();
+        this.stage = 'cover';
+        this.activeModal = null;
+        if (this.questControls) {
+            this.questControls.reset();
+        }
+        if (this.questEngine) {
+            this.questEngine.setPaused(true);
+        }
+        this.dismissToast();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    avatarSrc() {
+        return this.avatar === 'wanita'
+            ? '/images/templates/kampung-bahagia-quest/avatar-wanita.png'
+            : '/images/templates/kampung-bahagia-quest/avatar-pria.png';
     },
 }));
 

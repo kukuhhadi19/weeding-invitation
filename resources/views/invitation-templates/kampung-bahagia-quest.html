@@ -1,27 +1,390 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title|default('Kampung Bahagia Quest — Undangan') }}</title>
     {% include "invitation-templates.partials.theme-head" %}
+    <style>
+        .kbq-root {
+            --kbq-parchment: #FBF7E9;
+            --kbq-wood: #D6AE80;
+            --kbq-wood-soft: #DBB88E;
+            --kbq-forest: #213F35;
+            --kbq-forest-deep: #173B32;
+            --kbq-gold: #E1C27A;
+            --kbq-bronze: #8D6A31;
+            --kbq-espresso: #3B261C;
+            --kbq-rose: #A03C5B;
+            --kbq-butter: #F5E5B8;
+        }
+
+        .kbq-pixel {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .kbq-rpg-card {
+            background-color: var(--kbq-parchment);
+            border: 2px solid var(--kbq-espresso);
+            box-shadow:
+                inset 0 0 0 2px rgba(214, 174, 128, 0.55),
+                0 12px 32px -12px rgba(23, 59, 50, 0.55);
+        }
+
+        .kbq-btn-gold {
+            background-color: var(--kbq-gold);
+            color: var(--kbq-forest-deep);
+            border: 2px solid var(--kbq-bronze);
+            box-shadow: 0 3px 0 var(--kbq-bronze);
+            transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+        }
+
+        .kbq-btn-gold:hover {
+            filter: brightness(1.03);
+        }
+
+        .kbq-btn-gold:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--kbq-bronze);
+        }
+
+        .kbq-avatar-btn {
+            border: 2px solid rgba(59, 38, 28, 0.25);
+            background-color: #FFFFFF;
+            transition: transform 110ms ease, border-color 110ms ease, background-color 110ms ease;
+        }
+
+        .kbq-avatar-btn:hover {
+            border-color: var(--kbq-forest);
+            transform: translateY(-1px);
+        }
+
+        .kbq-avatar-btn-active {
+            border-color: var(--kbq-forest);
+            background-color: var(--kbq-butter);
+            box-shadow: 0 2px 0 rgba(33, 63, 53, 0.35);
+        }
+
+        .kbq-hotspot {
+            cursor: pointer;
+            transition: transform 120ms ease;
+        }
+
+        .kbq-hotspot:hover,
+        .kbq-hotspot:focus-visible {
+            transform: translate(-50%, -56%) scale(1.04);
+            outline: none;
+        }
+
+        .kbq-plaque {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.65rem;
+            background-color: rgba(251, 247, 233, 0.96);
+            border: 2px solid var(--kbq-espresso);
+            box-shadow: 0 2px 0 rgba(59, 38, 28, 0.45);
+            font-family: var(--inv-font-heading);
+            font-size: 0.9rem;
+            line-height: 1;
+            letter-spacing: 0.04em;
+            color: var(--kbq-forest);
+            white-space: nowrap;
+        }
+
+        .kbq-plaque-active {
+            background-color: var(--kbq-butter);
+            border-color: var(--kbq-rose);
+        }
+
+        .kbq-backdrop-blur {
+            background-image:
+                linear-gradient(180deg, rgba(16, 36, 29, 0.72) 0%, rgba(23, 59, 50, 0.84) 100%),
+                url('/images/templates/kampung-bahagia-quest/village-map.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: blur(10px) scale(1.08);
+        }
+
+        @keyframes kbq-bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        @keyframes kbq-glow {
+            0%, 100% { opacity: 0.35; transform: translate(-50%, -50%) scale(0.95); }
+            50% { opacity: 0.78; transform: translate(-50%, -50%) scale(1.12); }
+        }
+
+        @keyframes kbq-ripple {
+            0% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.4); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+        }
+
+        @keyframes kbq-flutter {
+            0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+            25% { transform: translate(18px, -10px) rotate(6deg); }
+            50% { transform: translate(32px, 4px) rotate(-4deg); }
+            75% { transform: translate(12px, 14px) rotate(8deg); }
+        }
+
+        @keyframes kbq-cloud {
+            0%, 100% { transform: translateX(0); opacity: 0.25; }
+            50% { transform: translateX(48px); opacity: 0.42; }
+        }
+
+        .kbq-ambient-bob { animation: kbq-bob 2.6s ease-in-out infinite; }
+        .kbq-ambient-glow { animation: kbq-glow 3.1s ease-in-out infinite; }
+        .kbq-ambient-ripple { animation: kbq-ripple 3.6s ease-out infinite; }
+        .kbq-ambient-flutter { animation: kbq-flutter 7.5s ease-in-out infinite; }
+        .kbq-ambient-cloud { animation: kbq-cloud 14s ease-in-out infinite; }
+        .kbq-delay-1 { animation-delay: 1.2s; }
+        .kbq-delay-2 { animation-delay: 1.8s; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .kbq-ambient-bob,
+            .kbq-ambient-glow,
+            .kbq-ambient-ripple,
+            .kbq-ambient-flutter,
+            .kbq-ambient-cloud {
+                animation: none !important;
+            }
+        }
+    </style>
 </head>
-<body class="inv-body min-h-screen flex items-center justify-center p-4" style="background-color: #173B32;">
-    <main class="w-full max-w-[480px] rounded-3xl overflow-hidden border-2 border-[#3B261C] shadow-2xl" style="background-color: var(--inv-secondary);">
-        <img
-            src="/images/templates/kampung-bahagia-quest/village-map.jpg"
-            alt="Kampung Bahagia Quest"
-            class="w-full h-56 object-cover"
-            style="image-rendering: pixelated;"
-        >
-        <div class="p-6 text-center space-y-3">
-            <p class="text-[11px] uppercase tracking-[0.2em] font-bold text-[#A03C5B]">Kampung Bahagia Quest</p>
-            <h1 class="inv-heading text-4xl leading-none" style="color: var(--inv-primary);">
-                {{ data.bride_name }} &amp; {{ data.groom_name }}
-            </h1>
-            <p class="text-xs text-[#6A7686]">{{ data.primary_event_date }} &bull; {{ data.guest_name }}</p>
-            <p class="text-xs text-[#213F35]/80">Pratinjau awal tema interaktif (shell penuh &amp; cover screen dilanjutkan pada Issue #27).</p>
-        </div>
-    </main>
+<body class="inv-body kbq-root min-h-[100dvh] m-0 overflow-x-hidden bg-[#173B32] text-[#213F35]">
+    <!-- Blurred Desktop Backdrop -->
+    <div class="hidden md:block fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div class="kbq-backdrop-blur absolute inset-0"></div>
+    </div>
+
+    <!-- Centered Mobile-First 480px Shell -->
+    {% set sapa_endpoint = url('/' ~ invitation.slug ~ '/quest/greetings') if (is_public_view and invitation is defined) else '' %}
+    {% set sapa_initial_guest = '' if data.guest_name == 'Bapak/Ibu Tamu Kehormatan' else data.guest_name %}
+    <div
+        x-data="kampungBahagiaQuest('id', { hasGreetingAudio: {{ (true if quest_greeting_audio_url else false)|js }}, greetingScript: {{ (quest_greeting_script|default([]))|js }}, sapaUrl: {{ sapa_endpoint|js }}, sapaGuest: {{ sapa_initial_guest|js }} })"
+        class="relative z-10 min-h-[100dvh] w-full flex flex-col items-center justify-center md:py-6 md:px-4"
+    >
+        <main class="relative w-full md:max-w-[480px] min-h-[100dvh] md:min-h-[820px] md:rounded-[28px] overflow-hidden md:border-2 md:border-[#3B261C] md:shadow-2xl flex flex-col bg-[#FBF7E9]">
+
+            <!-- ==================== STAGE 1: COVER SCREEN ==================== -->
+            <section
+                x-show="stage === 'cover'"
+                x-transition:enter="transition ease-out duration-300"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                class="relative flex-1 min-h-[100dvh] md:min-h-[820px] flex flex-col justify-between overflow-hidden"
+            >
+                <div class="absolute inset-0">
+                    <img
+                        src="/images/templates/kampung-bahagia-quest/village-map.jpg"
+                        alt="Ilustrasi desa Nusantara Kampung Bahagia Quest"
+                        class="kbq-pixel w-full h-full object-cover object-top"
+                    >
+                    <div
+                        class="absolute inset-0"
+                        style="background: linear-gradient(180deg, rgba(23,59,50,0.28) 0%, rgba(23,59,50,0.06) 34%, rgba(23,59,50,0.48) 68%, rgba(23,59,50,0.72) 100%);"
+                    ></div>
+                </div>
+
+                <header class="relative z-10 pt-5 px-4 flex justify-center">
+                    <div class="inline-flex flex-col items-center rounded-xl px-4 py-1.5 bg-[#173B32]/92 border border-[#E1C27A]/70 shadow-lg text-center">
+                        <span class="inv-heading text-lg leading-none tracking-wider text-[#FBF7E9]">Kampung Bahagia Quest</span>
+                        <span
+                            class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E1C27A] mt-0.5"
+                            x-text="t('invitationKicker')"
+                        >UNDANGAN PERNIKAHAN</span>
+                    </div>
+                </header>
+
+                <div class="relative z-10 px-4 pt-16 pb-5 flex flex-col items-center gap-2.5">
+                    <div class="kbq-rpg-card w-full rounded-[24px] px-5 pt-5 pb-4 text-center space-y-3">
+                        <div class="space-y-1">
+                            <h1 class="inv-heading text-[38px] sm:text-[42px] leading-[0.95] text-[#213F35]">
+                                <span class="block">{{ data.bride_name }}</span>
+                                <span class="inline-block text-[30px] text-[#8D6A31] mx-1">&amp;</span>
+                                <span class="block">{{ data.groom_name }}</span>
+                            </h1>
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8D6A31] pt-0.5">
+                                {{ data.primary_event_date }}
+                            </p>
+                        </div>
+
+                        <div class="mx-auto max-w-xs rounded-xl bg-white/90 border border-[#D6AE80] px-3.5 py-2">
+                            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A03C5B]" x-text="t('dear')">Kepada Yth.</p>
+                            <p class="text-sm font-bold text-[#213F35] truncate mt-0.5">{{ data.guest_name }}</p>
+                        </div>
+
+                        <p class="text-xs leading-relaxed text-[#213F35]/85 max-w-[320px] mx-auto" x-text="t('coverIntro')">
+                            Dengan penuh suka cita, kami mengundang Anda menyusuri halaman kampung halaman kami untuk merayakan hari bahagia bersama.
+                        </p>
+
+                        <div class="space-y-1.5 pt-0.5">
+                            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A03C5B]" x-text="t('chooseAvatar')">Pilih Karakter</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    @click="selectAvatar('pria')"
+                                    :aria-pressed="avatar === 'pria' ? 'true' : 'false'"
+                                    :class="avatar === 'pria' ? 'kbq-avatar-btn-active' : ''"
+                                    class="kbq-avatar-btn relative rounded-xl px-2.5 py-2 flex flex-col items-center gap-1 cursor-pointer"
+                                >
+                                    <span
+                                        x-show="avatar === 'pria'"
+                                        x-cloak
+                                        class="absolute top-1.5 right-1.5 size-4 rounded-full bg-[#213F35] text-[#FBF7E9] flex items-center justify-center text-[10px] font-bold"
+                                        aria-hidden="true"
+                                    >&#10003;</span>
+                                    <img
+                                        src="/images/templates/kampung-bahagia-quest/avatar-pria.png"
+                                        alt="Avatar Pria adat Nusantara"
+                                        class="kbq-pixel size-14 object-contain"
+                                    >
+                                    <span class="inv-heading text-base leading-none uppercase tracking-wider text-[#213F35]" x-text="t('avatarPria')">Pria</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="selectAvatar('wanita')"
+                                    :aria-pressed="avatar === 'wanita' ? 'true' : 'false'"
+                                    :class="avatar === 'wanita' ? 'kbq-avatar-btn-active' : ''"
+                                    class="kbq-avatar-btn relative rounded-xl px-2.5 py-2 flex flex-col items-center gap-1 cursor-pointer"
+                                >
+                                    <span
+                                        x-show="avatar === 'wanita'"
+                                        x-cloak
+                                        class="absolute top-1.5 right-1.5 size-4 rounded-full bg-[#213F35] text-[#FBF7E9] flex items-center justify-center text-[10px] font-bold"
+                                        aria-hidden="true"
+                                    >&#10003;</span>
+                                    <img
+                                        src="/images/templates/kampung-bahagia-quest/avatar-wanita.png"
+                                        alt="Avatar Wanita adat Nusantara"
+                                        class="kbq-pixel size-14 object-contain"
+                                    >
+                                    <span class="inv-heading text-base leading-none uppercase tracking-wider text-[#213F35]" x-text="t('avatarWanita')">Wanita</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            {% if not quest_greeting_audio_url %}data-open-invitation{% endif %}
+                            @click="enterWorld()"
+                            class="kbq-btn-gold inv-heading w-full rounded-[8px] py-2.5 px-4 text-[21px] leading-none tracking-wider cursor-pointer"
+                            x-text="t('enterVillage')"
+                        >&#9654; MASUK KAMPUNG</button>
+
+                        <div class="flex items-center justify-center pt-0.5">
+                            <div class="inline-flex rounded-lg border border-[#3B261C]/45 overflow-hidden bg-white text-[11px] font-semibold" role="group" aria-label="Pilih Bahasa">
+                                <button
+                                    type="button"
+                                    @click="setLocale('id')"
+                                    :aria-pressed="locale === 'id' ? 'true' : 'false'"
+                                    :class="locale === 'id' ? 'bg-[#3B261C] text-[#FBF7E9]' : 'bg-[#FBF7E9] text-[#3B261C] hover:bg-[#F5E5B8]'"
+                                    class="px-3 py-1 cursor-pointer transition-colors"
+                                >Bahasa Indonesia</button>
+                                <button
+                                    type="button"
+                                    @click="setLocale('en')"
+                                    :aria-pressed="locale === 'en' ? 'true' : 'false'"
+                                    :class="locale === 'en' ? 'bg-[#3B261C] text-[#FBF7E9]' : 'bg-[#FBF7E9] text-[#3B261C] hover:bg-[#F5E5B8]'"
+                                    class="px-3 py-1 cursor-pointer transition-colors border-l border-[#3B261C]/30"
+                                >English</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button
+                                type="button"
+                                data-open-invitation
+                                @click="openSimpleMode()"
+                                class="text-[11px] font-semibold text-[#213F35] underline underline-offset-2 decoration-[#8D6A31] hover:text-[#A03C5B] cursor-pointer"
+                                x-text="t('simpleMode')"
+                            >Mode Sederhana (Gulir Biasa)</button>
+                        </div>
+                    </div>
+
+                    <p
+                        class="rounded-full bg-[#173B32]/82 border border-[#E1C27A]/40 px-3.5 py-1 text-[10px] font-medium text-[#FBF7E9] tracking-wide"
+                        x-text="t('controlHint')"
+                    >Pilih karakter · Ketuk untuk menjelajah</p>
+                </div>
+            </section>
+
+            <!-- ==================== STAGE 1.5: VOICE GREETING INTERLUDE (#32) ==================== -->
+            {% include "invitation-templates.partials.quest-greeting" %}
+
+            <!-- ==================== STAGE 2: INTERACTIVE VILLAGE WORLD ==================== -->
+            {% include "invitation-templates.partials.quest-world" %}
+
+            <!-- ==================== RPG PARCHMENT MODALS (#29) ==================== -->
+            {% include "invitation-templates.partials.quest-modals" %}
+
+            <!-- ==================== STAGE 3: SIMPLE SCROLL MODE (#29) ==================== -->
+            {% include "invitation-templates.partials.quest-simple-view" %}
+
+            <!-- ==================== SINGLE SHARED WISHES & RSVP (Modal in World OR Inline in Simple Mode) ==================== -->
+            <div
+                x-show="stage === 'simple' || (stage === 'world' && activeModal === 'wishes')"
+                x-cloak
+                @click.self="stage === 'world' && closeModal()"
+                :data-quest-modal="stage === 'world' ? 'wishes' : null"
+                :role="stage === 'world' ? 'dialog' : null"
+                :aria-modal="stage === 'world' ? 'true' : null"
+                :aria-labelledby="stage === 'world' ? 'kbq-modal-title-wishes' : null"
+                :class="stage === 'world'
+                    ? 'absolute inset-0 z-40 bg-[#173B32]/65 backdrop-blur-[2px] flex items-center justify-center p-3'
+                    : 'px-5 pb-4 bg-[#FBF7E9]'"
+            >
+                <div :class="stage === 'world' ? 'kbq-rpg-card w-full max-h-[82dvh] rounded-2xl overflow-hidden flex flex-col' : ''">
+                    <div
+                        x-show="stage === 'world'"
+                        class="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-[#D6AE80] border-b-2 border-[#3B261C]"
+                    >
+                        <div class="flex items-center gap-2 min-w-0">
+                            <img src="/images/templates/kampung-bahagia-quest/icons/ucapan.svg" alt="" class="kbq-pixel size-5 shrink-0" aria-hidden="true">
+                            <h2 id="kbq-modal-title-wishes" class="inv-heading text-xl leading-none tracking-wide text-[#3B261C] truncate" x-text="t('modalWishesTitle')">Ucapan &amp; RSVP</h2>
+                        </div>
+                        <button
+                            type="button"
+                            data-quest-modal-close
+                            @click="closeModal()"
+                            class="shrink-0 px-2.5 py-1 rounded bg-[#FBF7E9] border border-[#3B261C] inv-heading text-sm leading-none text-[#3B261C] cursor-pointer hover:bg-[#F5E5B8]"
+                        >ESC</button>
+                    </div>
+
+                    <div :class="stage === 'world' ? 'p-4 overflow-y-auto' : ''">
+                        {% include "invitation-templates.partials.wishes" %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simple Mode Footer -->
+            <footer
+                x-show="stage === 'simple'"
+                x-cloak
+                class="px-5 py-6 border-t-2 border-[#D6AE80]/70 bg-[#FBF7E9] text-center space-y-2.5"
+            >
+                <p class="inv-heading text-2xl leading-none text-[#213F35]">{{ data.bride_name }} &amp; {{ data.groom_name }}</p>
+                {% if not is_public_view %}
+                    <p class="text-[11px] text-[#6A7686]">Preview Tema Terkunci ({{ template.name|default('Kampung Bahagia Quest') }})</p>
+                {% elif show_watermark %}
+                    <p class="text-[11px] font-semibold text-[#213F35]">Dibuat dengan BWA Invitees</p>
+                {% endif %}
+                <button
+                    type="button"
+                    @click="backToWorld()"
+                    class="kbq-btn-gold inv-heading rounded-[8px] px-4 py-2 text-lg leading-none cursor-pointer"
+                    x-text="t('backToMap')"
+                >Peta Desa</button>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Single Shared Music Player Instance (controlled from HUD without duplicating audio/YouTube) -->
+    {% set hide_music_fab = true %}
+    {% include "invitation-templates.partials.music-player" %}
 </body>
 </html>
